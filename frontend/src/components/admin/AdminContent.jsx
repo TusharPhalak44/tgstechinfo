@@ -25,6 +25,7 @@ import { useAuth } from '../../context/AuthContext';
 import './radar/RadarStyles.css';
 import { formatContentPublishDate } from '../../utils/dateHelper';
 import { formatViewsToM } from '../../utils/numberHelper';
+import { matchesSmartSearch } from '../../utils/adminSearchHelper';
 
 // Format large numbers to readable format (e.g., 376543303 -> "376.5M", 1500000000 -> "1.5B")
 function formatNumber(num) {
@@ -490,15 +491,20 @@ const AdminContent = () => {
         }
       }
 
-      // 4. Search Query (Title, Description, Author, Tags)
+      // 4. Smart Search Query (Title, Slug, URL, SEO Title, Description, Author, Tags, ID, Table Code)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const titleMatch = (item.title || '').toLowerCase().includes(q);
-        const descMatch = (item.short_description || '').toLowerCase().includes(q);
-        const authorMatch = `${item.first_name || ''} ${item.last_name || ''}`.toLowerCase().includes(q);
-        const tags = parseTags(item.tags).join(' ').toLowerCase();
-        const tagMatch = tags.includes(q);
-        if (!titleMatch && !descMatch && !authorMatch && !tagMatch) {
+        const tags = parseTags(item.tags).join(' ');
+        const matched = matchesSmartSearch(searchQuery, [
+          item.title,
+          item.slug,
+          item.seo_meta_title,
+          item.short_description,
+          `${item.first_name || ''} ${item.last_name || ''}`,
+          tags,
+          item.id,
+          item.submission_table_code
+        ]);
+        if (!matched) {
           return false;
         }
       }
@@ -933,7 +939,7 @@ const AdminContent = () => {
             {/* Cyber Search Input */}
             <Input
               prefix={<SearchOutlined style={{ color: '#0AAEEF' }} />}
-              placeholder="Search title, description, author or tags..."
+              placeholder="Search title, URL, slug, description, author or tags..."
               value={searchQuery}
               onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               allowClear

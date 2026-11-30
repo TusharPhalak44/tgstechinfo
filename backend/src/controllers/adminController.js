@@ -662,16 +662,30 @@ exports.getSubmissionTables = async (req, res) => {
                 const contentId = parseInt(contentIdStr, 10);
                 if (isNaN(contentId)) continue;
 
-                const [contentRows] = await pool.query(
-                    `SELECT c.id, c.title, c.slug, c.custom_fields, c.builder_page_data, c.status, c.created_at as content_created_at,
-                            u.id as user_id, CONCAT(u.first_name, ' ', COALESCE(u.last_name, '')) as author_name, u.email as author_email
-                     FROM contents c
-                     LEFT JOIN users u ON c.user_id = u.id
-                     WHERE c.id = ?`,
-                    [contentId]
-                );
+                let contentRows = [];
+                try {
+                    [contentRows] = await pool.query(
+                        `SELECT c.id, c.title, c.slug, c.seo_meta_title, c.submission_table_code, c.custom_fields, c.builder_page_data, c.status, c.created_at as content_created_at,
+                                u.id as user_id, CONCAT(u.first_name, ' ', COALESCE(u.last_name, '')) as author_name, u.email as author_email
+                         FROM contents c
+                         LEFT JOIN users u ON c.user_id = u.id
+                         WHERE c.id = ?`,
+                        [contentId]
+                    );
+                } catch (colErr) {
+                    [contentRows] = await pool.query(
+                        `SELECT c.id, c.title, c.slug, c.seo_meta_title, c.custom_fields, c.builder_page_data, c.status, c.created_at as content_created_at,
+                                u.id as user_id, CONCAT(u.first_name, ' ', COALESCE(u.last_name, '')) as author_name, u.email as author_email
+                         FROM contents c
+                         LEFT JOIN users u ON c.user_id = u.id
+                         WHERE c.id = ?`,
+                        [contentId]
+                    );
+                }
 
                 const contentInfo = contentRows[0] || null;
+                const { matchGroupCodeFromMeta } = require('../utils/dynamicTable');
+                const tableCode = matchGroupCodeFromMeta(contentInfo);
 
                 let totalRecords = 0;
                 let lastSubmission = null;
@@ -694,6 +708,8 @@ exports.getSubmissionTables = async (req, res) => {
 
                 tablesInfo.push({
                     table_name: tableName,
+                    display_table_name: tableCode || tableName,
+                    table_code: tableCode,
                     content_id: contentId,
                     content_title: contentInfo ? contentInfo.title : `Content #${contentId}`,
                     content_slug: contentInfo ? contentInfo.slug : null,

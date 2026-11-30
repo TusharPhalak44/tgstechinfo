@@ -12,6 +12,7 @@ import axios from 'axios';
 import moment from 'moment';
 import { formatDateForCSV, formatDateForDisplay, DATE_FORMATS, formatTimestampForFilename } from '../../utils/dateHelper';
 import { formatDisplayPhone } from '../../utils/countryCodes';
+import { matchesSmartSearch } from '../../utils/adminSearchHelper';
 
 const StatCard = ({ icon, label, value, color }) => (
   <div style={{
@@ -77,7 +78,7 @@ const AdminSubmissions = () => {
   const [tables, setTables] = useState([]);
   const [loadingTables, setLoadingTables] = useState(true);
   const [searchTable, setSearchTable] = useState('');
-  
+
   // Webinar Registrations state
   const [webinarRegistrations, setWebinarRegistrations] = useState([]);
   const [loadingWebinarRegs, setLoadingWebinarRegs] = useState(false);
@@ -316,21 +317,24 @@ const AdminSubmissions = () => {
 
   // Filter tables list
   const filteredTables = tables.filter(t => {
-    if (!searchTable) return true;
-    const q = searchTable.toLowerCase();
-    return (
-      (t.content_title && t.content_title.toLowerCase().includes(q)) ||
-      (t.table_name && t.table_name.toLowerCase().includes(q)) ||
-      (t.author_name && t.author_name.toLowerCase().includes(q)) ||
-      (t.builder_type && t.builder_type.toLowerCase().includes(q))
-    );
+    if (!searchTable || !searchTable.trim()) return true;
+    return matchesSmartSearch(searchTable, [
+      t.content_title,
+      t.content_slug,
+      t.display_table_name,
+      t.table_code,
+      t.table_name,
+      t.content_id,
+      t.author_name,
+      t.builder_type
+    ]);
   });
 
   // Filter rows inside active table detail view
   const filteredDetailRows = tableDetails.rows.filter(row => {
     if (!detailSearch) return true;
     const q = detailSearch.toLowerCase();
-    return Object.values(row).some(val => 
+    return Object.values(row).some(val =>
       val !== null && val !== undefined && String(val).toLowerCase().includes(q)
     );
   });
@@ -361,7 +365,7 @@ const AdminSubmissions = () => {
               fontFamily: 'monospace', fontWeight: 600, fontSize: 13,
               color: '#4f46e5', background: '#f5f3ff', padding: '2px 6px', borderRadius: 4
             }}>
-              {r.table_name}
+              {r.display_table_name || r.table_name}
             </span>
             <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 2 }}>ID #{r.content_id}</div>
           </div>
@@ -449,7 +453,7 @@ const AdminSubmissions = () => {
       width: col.field === 'id' ? 70 : col.field.includes('created') ? 160 : 180,
       render: (val) => {
         if (val === null || val === undefined) return <span style={{ color: '#cbd5e1' }}>—</span>;
-        
+
         if (col.field === 'id') {
           return <span style={{ fontWeight: 700, color: '#4f46e5' }}>#{val}</span>;
         }
