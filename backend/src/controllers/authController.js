@@ -9,6 +9,7 @@ const { sendEmail, sendTemplatedEmail, userRegistrationAdminTemplate } = require
 const { notifyAdmins } = require('./notificationController');
 const logAudit = require('../utils/auditLogger');
 const { setAuthCookies, clearAuthCookies, getCookieOptions } = require('../utils/cookieOptions');
+const { verifyCompanyEmail } = require('../utils/validationHelper');
 
 exports.register = async (req, res) => {
     try {
@@ -18,6 +19,11 @@ exports.register = async (req, res) => {
         }
 
         const { first_name, last_name, email, job_title, company_name, country, phone, password } = req.body;
+
+        const emailCheck = await verifyCompanyEmail(email);
+        if (!emailCheck.valid) {
+            return res.status(400).json({ message: emailCheck.error });
+        }
 
         const existingUser = await User.findByEmail(email);
         if (existingUser) {

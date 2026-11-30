@@ -422,6 +422,12 @@ const DashboardLayout = () => {
   const [notifications, setNotifications] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const searchRef = useRef(null);
+  const searchContainerRef = useRef(null);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchResults, setSearchResults] = useState({ contents: [], submissions: [], users: [] });
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeSearchIdx, setActiveSearchIdx] = useState(-1);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -488,17 +494,145 @@ const DashboardLayout = () => {
     return () => clearInterval(interval);
   }, [user?.id]);
 
-  /* ── KEYBOARD SHORTCUT ⌘K / Ctrl+K ── */
+  /* ── KEYBOARD SHORTCUT ⌘K / Ctrl+K & CLICK OUTSIDE ── */
   useEffect(() => {
     const handler = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchRef.current?.focus();
+        setSearchOpen(true);
+      }
+    };
+    const clickOutside = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setSearchOpen(false);
       }
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    document.addEventListener('mousedown', clickOutside);
+    return () => {
+      window.removeEventListener('keydown', handler);
+      document.removeEventListener('mousedown', clickOutside);
+    };
   }, []);
+
+  /* ── GLOBAL NAVBAR SEARCH (DEBOUNCED) ── */
+  const QUICK_ADMIN_PAGES = [
+    { label: 'Dashboard Overview', path: '/dashboard', keywords: 'home overview stats kpi' },
+    { label: 'Live Analytics', path: '/dashboard/analytics', keywords: 'analytics traffic charts' },
+    { label: 'All Content', path: '/dashboard/content', keywords: 'publications articles whitepapers landing pages' },
+    { label: 'Form Submissions', path: '/dashboard/submissions', keywords: 'leads forms database tables 1010 1050' },
+    { label: 'Events & RSVPs', path: '/dashboard/events', keywords: 'webinars events' },
+    { label: 'Draft Articles', path: '/dashboard/drafts', keywords: 'drafts' },
+    { label: 'Review Queue', path: '/dashboard/pending-review', keywords: 'pending review approval' },
+    { label: 'Create Article', path: '/dashboard/create-post', keywords: 'new post create' },
+    { label: 'Categories', path: '/dashboard/categories', keywords: 'categories' },
+    { label: 'Tags & Topics', path: '/dashboard/tags', keywords: 'tags' },
+    { label: 'Media Library', path: '/dashboard/media-library', keywords: 'images media files' },
+    { label: 'Email Templates', path: '/dashboard/email-templates', keywords: 'email smtp templates' },
+    { label: 'SEO Health', path: '/dashboard/seo', keywords: 'seo sitemap meta' },
+    { label: 'Team Users', path: '/dashboard/users', keywords: 'users team members roles' },
+    { label: 'Session Control', path: '/dashboard/sessions', keywords: 'sessions login security' },
+    { label: 'Audit Logs', path: '/dashboard/audit-logs', keywords: 'logs activity' },
+    { label: 'Platform Settings', path: '/dashboard/settings', keywords: 'settings config' },
+  ];
+
+  const trimmedGlobalQ = globalSearch.trim();
+  const matchedQuickPages = trimmedGlobalQ
+    ? QUICK_ADMIN_PAGES.filter(p => {
+        const q = trimmedGlobalQ.toLowerCase();
+        return p.label.toLowerCase().includes(q) || p.keywords.toLowerCase().includes(q);
+      }).slice(0, 4)
+    : [];
+
+  useEffect(() => {
+    const q = globalSearch.trim();
+    if (q.length < 2) {
+      setSearchResults({ contents: [], submissions: [], users: [] });
+      setSearchLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const res = await axios.get('/api/admin/global-search', { params: { q } });
+        if (!cancelled && res.data?.success) {
+          setSearchResults({
+            contents: res.data.contents || [],
+            submissions: res.data.submissions || [],
+            users: res.data.users || [],
+          });
+        }
+      } catch {
+        if (!cancelled) setSearchResults({ contents: [], submissions: [], users: [] });
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [globalSearch]);
+
+  const flatSearchItems = [
+    ...searchResults.contents.map(c => ({
+      key: `content-${c.id}`,
+      route: `/dashboard/content?search=${encodeURIComponent(c.slug || c.title || String(c.id))}`,
+    })),
+    ...searchResults.submissions.map(s => ({
+      key: `sub-${s.id}`,
+      route: `/dashboard/submissions?search=${encodeURIComponent(s.table_code || s.content_slug || String(s.content_id || ''))}`,
+    })),
+    ...searchResults.users.map(u => ({
+      key: `user-${u.id}`,
+      route: `/dashboard/users`,
+    })),
+    ...matchedQuickPages.map(p => ({
+      key: `page-${p.path}`,
+      route: p.path,
+    })),
+  ];
+
+  const handleSelectSearchRoute = (route) => {
+    setSearchOpen(false);
+    setActiveSearchIdx(-1);
+    navigate(route);
+  };
+
+  const handleGlobalSearchKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      setSearchOpen(false);
+      searchRef.current?.blur();
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSearchOpen(true);
+      setActiveSearchIdx(prev => (flatSearchItems.length ? (prev + 1) % flatSearchItems.length : -1));
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSearchIdx(prev => (flatSearchItems.length ? (prev <= 0 ? flatSearchItems.length - 1 : prev - 1) : -1));
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeSearchIdx >= 0 && flatSearchItems[activeSearchIdx]) {
+        handleSelectSearchRoute(flatSearchItems[activeSearchIdx].route);
+      } else if (trimmedGlobalQ) {
+        const isTableCode = trimmedGlobalQ === '1010' || trimmedGlobalQ === '1050';
+        const target = isTableCode
+          ? `/dashboard/submissions?search=${encodeURIComponent(trimmedGlobalQ)}`
+          : `/dashboard/content?search=${encodeURIComponent(trimmedGlobalQ)}`;
+        handleSelectSearchRoute(target);
+      }
+    }
+  };
 
   /* ── FORMAL COLOR-CODED NAVIGATION MENU ── */
   const buildMenuItems = () => {
@@ -890,26 +1024,235 @@ const DashboardLayout = () => {
 
               {/* Quick Search */}
               {!isMobile && (
-                <div
-                  className="admin-search-pill"
-                  style={{
-                    background: searchBg,
-                    border: `1px solid ${borderColor}`,
-                  }}
-                >
-                  <SearchOutlined style={{ color: textMuted, fontSize: 13, flexShrink: 0 }} />
-                  <input
-                    ref={searchRef}
-                    placeholder="Search publications, leads, users..."
-                    className="admin-search-input"
-                    style={{ color: textPrimary }}
-                  />
-                  <span
-                    className="admin-kbd-badge"
-                    style={{ background: D ? 'rgba(255,255,255,0.08)' : 'rgba(11,31,77,0.06)', color: textMuted }}
+                <div ref={searchContainerRef} style={{ position: 'relative' }}>
+                  <div
+                    className="admin-search-pill"
+                    style={{
+                      background: searchBg,
+                      border: `1px solid ${borderColor}`,
+                    }}
                   >
-                    ⌘K
-                  </span>
+                    <SearchOutlined style={{ color: textMuted, fontSize: 13, flexShrink: 0 }} />
+                    <input
+                      ref={searchRef}
+                      value={globalSearch}
+                      onChange={(e) => {
+                        setGlobalSearch(e.target.value);
+                        setSearchOpen(true);
+                        setActiveSearchIdx(-1);
+                      }}
+                      onFocus={() => {
+                        if (globalSearch.trim()) setSearchOpen(true);
+                      }}
+                      onKeyDown={handleGlobalSearchKeyDown}
+                      placeholder="Search title, URL, slug, 1010/1050, leads, users..."
+                      className="admin-search-input"
+                      style={{ color: textPrimary }}
+                    />
+                    {globalSearch && (
+                      <span
+                        onClick={() => { setGlobalSearch(''); setSearchResults({ contents: [], submissions: [], users: [] }); setSearchOpen(false); }}
+                        style={{ cursor: 'pointer', color: textMuted, fontSize: 12, padding: '0 4px' }}
+                        title="Clear search"
+                      >
+                        ✕
+                      </span>
+                    )}
+                    <span
+                      className="admin-kbd-badge"
+                      style={{ background: D ? 'rgba(255,255,255,0.08)' : 'rgba(11,31,77,0.06)', color: textMuted }}
+                    >
+                      ⌘K
+                    </span>
+                  </div>
+
+                  {searchOpen && trimmedGlobalQ.length >= 2 && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 8px)',
+                        left: 0,
+                        width: 460,
+                        maxHeight: 480,
+                        overflowY: 'auto',
+                        background: D ? '#0F1A36' : '#FFFFFF',
+                        border: `1px solid ${borderColor}`,
+                        borderRadius: 12,
+                        boxShadow: '0 16px 40px rgba(11, 31, 77, 0.18)',
+                        zIndex: 1200,
+                        padding: 8,
+                      }}
+                    >
+                      {searchLoading && (
+                        <div style={{ padding: '12px 14px', fontSize: 12, color: textMuted }}>
+                          Searching across publications, leads & users...
+                        </div>
+                      )}
+
+                      {!searchLoading &&
+                        searchResults.contents.length === 0 &&
+                        searchResults.submissions.length === 0 &&
+                        searchResults.users.length === 0 &&
+                        matchedQuickPages.length === 0 && (
+                          <div style={{ padding: '16px 14px', textAlign: 'center', fontSize: 12, color: textMuted }}>
+                            No matching results for &ldquo;{trimmedGlobalQ}&rdquo;. Press Enter to search in All Content.
+                          </div>
+                        )}
+
+                      {searchResults.contents.length > 0 && (
+                        <div style={{ marginBottom: 8 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: textMuted, padding: '6px 10px' }}>
+                            Publications & Landing Pages
+                          </div>
+                          {searchResults.contents.map((c) => {
+                            const route = `/dashboard/content?search=${encodeURIComponent(c.slug || c.title || String(c.id))}`;
+                            const isActive = flatSearchItems[activeSearchIdx]?.key === `content-${c.id}`;
+                            return (
+                              <div
+                                key={`content-${c.id}`}
+                                onClick={() => handleSelectSearchRoute(route)}
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: 8,
+                                  cursor: 'pointer',
+                                  background: isActive ? (D ? 'rgba(10,174,239,0.16)' : '#EFF6FF') : 'transparent',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 8,
+                                }}
+                              >
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ fontSize: 13, fontWeight: 600, color: textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {c.title}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    ID #{c.id} • {c.slug}
+                                  </div>
+                                </div>
+                                <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                                  {c.table_code && <Tag color="purple" style={{ margin: 0, fontSize: 10 }}>{c.table_code}</Tag>}
+                                  <Tag color={c.status === 'published' ? 'green' : 'default'} style={{ margin: 0, fontSize: 10 }}>{c.status}</Tag>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {searchResults.submissions.length > 0 && (
+                        <div style={{ marginBottom: 8 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: textMuted, padding: '6px 10px' }}>
+                            Form Submissions & Leads
+                          </div>
+                          {searchResults.submissions.map((s) => {
+                            const route = `/dashboard/submissions?search=${encodeURIComponent(s.table_code || s.content_slug || String(s.content_id || ''))}`;
+                            const isActive = flatSearchItems[activeSearchIdx]?.key === `sub-${s.id}`;
+                            return (
+                              <div
+                                key={`sub-${s.id}`}
+                                onClick={() => handleSelectSearchRoute(route)}
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: 8,
+                                  cursor: 'pointer',
+                                  background: isActive ? (D ? 'rgba(10,174,239,0.16)' : '#EFF6FF') : 'transparent',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 8,
+                                }}
+                              >
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ fontSize: 13, fontWeight: 600, color: textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {s.lead_name || s.lead_email || s.content_title}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {s.lead_email ? `${s.lead_email} • ` : ''}{s.content_title}
+                                  </div>
+                                </div>
+                                {s.table_code && <Tag color="blue" style={{ margin: 0, fontSize: 10, flexShrink: 0 }}>{s.table_code}</Tag>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {searchResults.users.length > 0 && (
+                        <div style={{ marginBottom: 8 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: textMuted, padding: '6px 10px' }}>
+                            Team Users
+                          </div>
+                          {searchResults.users.map((u) => {
+                            const isActive = flatSearchItems[activeSearchIdx]?.key === `user-${u.id}`;
+                            return (
+                              <div
+                                key={`user-${u.id}`}
+                                onClick={() => handleSelectSearchRoute('/dashboard/users')}
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: 8,
+                                  cursor: 'pointer',
+                                  background: isActive ? (D ? 'rgba(10,174,239,0.16)' : '#EFF6FF') : 'transparent',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                }}
+                              >
+                                <div style={{ fontSize: 13, fontWeight: 600, color: textPrimary }}>
+                                  {u.first_name} {u.last_name} <span style={{ fontWeight: 400, color: textMuted, fontSize: 11 }}>({u.email})</span>
+                                </div>
+                                <Tag style={{ margin: 0, fontSize: 10 }}>{u.role}</Tag>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {matchedQuickPages.length > 0 && (
+                        <div style={{ marginBottom: 6 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: textMuted, padding: '6px 10px' }}>
+                            Quick Navigation
+                          </div>
+                          {matchedQuickPages.map((p) => {
+                            const isActive = flatSearchItems[activeSearchIdx]?.key === `page-${p.path}`;
+                            return (
+                              <div
+                                key={`page-${p.path}`}
+                                onClick={() => handleSelectSearchRoute(p.path)}
+                                style={{
+                                  padding: '7px 10px',
+                                  borderRadius: 8,
+                                  cursor: 'pointer',
+                                  background: isActive ? (D ? 'rgba(10,174,239,0.16)' : '#EFF6FF') : 'transparent',
+                                  fontSize: 13,
+                                  fontWeight: 500,
+                                  color: textPrimary,
+                                }}
+                              >
+                                → {p.label}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div style={{ borderTop: `1px solid ${borderColor}`, paddingTop: 6, marginTop: 4, display: 'flex', justifyContent: 'space-between', paddingInline: 8 }}>
+                        <span
+                          onClick={() => handleSelectSearchRoute(`/dashboard/content?search=${encodeURIComponent(trimmedGlobalQ)}`)}
+                          style={{ fontSize: 11, color: '#0AAEEF', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Search in All Content →
+                        </span>
+                        <span
+                          onClick={() => handleSelectSearchRoute(`/dashboard/submissions?search=${encodeURIComponent(trimmedGlobalQ)}`)}
+                          style={{ fontSize: 11, color: '#EA580C', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Search in Form Submissions →
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

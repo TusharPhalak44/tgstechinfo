@@ -1745,3 +1745,157 @@ exports.deleteCaseStudySubmission = async (req, res) => {
         res.status(500).json({ message: 'Failed to delete case study submission.' });
     }
 };
+
+// ✅ Global Admin Navbar Search (Publications, Leads/Submissions, Users)
+exports.globalSearch = async (req, res) => {
+    try {
+        const rawQ = String(req.query.q || '').trim();
+        if (!rawQ) {
+            return res.json({ success: true, contents: [], submissions: [], users: [] });
+        }
+
+        // Extract slug if a full URL was pasted
+        let effectiveQ = rawQ.replace(/^#/, '').trim();
+        if (/^https?:\/\//i.test(effectiveQ) || effectiveQ.includes('/')) {
+            const cleanPath = effectiveQ.split('?')[0].split('#')[0].replace(/\/+$/, '');
+            const segments = cleanPath.split('/').filter(Boolean);
+            if (segments.length > 0) {
+                effectiveQ = segments[segments.length - 1];
+            }
+        }
+
+        const qLower = effectiveQ.toLowerCase();
+        const tokens = qLower
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+            .split(/\s+/)
+            .filter(t => t.length >= 2 && !['and', 'or', 'the', 'for', 'of', 'in', 'to'].includes(t));
+
+        const likePattern = `%${effectiveQ}%`;
+        const { matchGroupCodeFromMeta } = require('../utils/dynamicTable');
+
+        // 1. Search Publications / Landing Pages
+        let allContentCandidates = [];
+        try {
+            let contentSql = `
+                SELECT c.id, c.title, c.slug, c.seo_meta_title, c.status, c.submission_table_code,
+                       ct.name as content_type_name, ct.slug as content_type
+                FROM contents c
+                LEFT JOIN content_types ct ON c.content_type_id = ct.id
+                WHERE c.title LIKE ? OR c.slug LIKE ? OR c.seo_meta_title LIKE ? OR CAST(c.id AS CHAR) = ? OR c.submission_table_code = ?
+            `;
+            const params = [likePattern, likePattern, likePattern, effectiveQ, effectiveQ];
+            if (tokens.length > 0) {
+                const tokenConds = tokens.slice(0, 5).map(() => '(c.title LIKE ? OR c.slug LIKE ?)').join(' AND ');
+                contentSql += ` OR (${tokenConds})`;
+                tokens.slice(0, 5).forEach(t => params.push(`%${t}%`, `%${t}%`));
+            }
+            contentSql += ' ORDER BY c.id DESC LIMIT 25';
+            [allContentCandidates] = await pool.query(contentSql, params);
+        } catch (colErr) {
+            let contentSql = `
+                SELECT c.id, c.title, c.slug, c.seo_meta_title, c.status,
+                       ct.name as content_type_name, ct.slug as content_type
+                FROM contents c
+                LEFT JOIN content_types ct ON c.content_type_id = ct.id
+                WHERE c.title LIKE ? OR c.slug LIKE ? OR c.seo_meta_title LIKE ? OR CAST(c.id AS CHAR) = ?
+            `;
+            const params = [likePattern, likePattern, likePattern, effectiveQ];
+            if (tokens.length > 0) {
+                const tokenConds = tokens.slice(0, 5).map(() => '(c.title LIKE ? OR c.slug LIKE ?)').join(' AND ');
+                contentSql += ` OR (${tokenConds})`;
+                tokens.slice(0, 5).forEach(t => params.push(`%${t}%`, `%${t}%`));
+            }
+            contentSql += ' ORDER BY c.id DESC LIMIT 25';
+            [allContentCandidates] = await pool.query(contentSql, params);
+        }
+
+        // If searching for 1010 or 1050 and few/no direct matches, also include grouped contents via title/slug fallback
+        if ((effectiveQ === '1010' || effectiveQ === '1050') && allContentCandidates.length < 6) {
+            const [recentContents] = await pool.query(
+                `SELECT c.id, c.title, c.slug, c.seo_meta_title, c.status,
+                        ct.name as content_type_name, ct.slug as content_type
+                 FROM contents c
+                 LEFT JOIN content_types ct ON c.content_type_id = ct.id
+                 ORDER BY c.id DESC LIMIT 500`
+            );
+            const existingIds = new Set(allContentCandidates.map(c => c.id));
+            for (const c of recentContents) {
+                if (!existingIds.has(c.id) && matchGroupCodeFromMeta(c) === effectiveQ) {
+                    allContentCandidates.push(c);
+                    if (allContentCandidates.length >= 8) break;
+                }
+            }
+        }
+
+        const contents = allContentCandidates.slice(0, 6).map(c => ({
+            id: c.id,
+            title: c.title,
+            slug: c.slug,
+            status: c.status,
+            content_type: c.content_type_name || c.content_type || 'Content',
+            table_code: matchGroupCodeFromMeta(c)
+        }));
+
+        // 2. Search Form Submissions / Leads
+        let submissions = [];
+        try {
+            const [subRows] = await pool.query(
+                `SELECT s.id, s.content_id, s.extra_fields, s.created_at,
+                        c.title as content_title, c.slug as content_slug, c.seo_meta_title
+                 FROM landing_page_submissions s
+                 LEFT JOIN contents c ON s.content_id = c.id
+                 WHERE s.extra_fields LIKE ? OR c.title LIKE ? OR c.slug LIKE ? OR CAST(s.content_id AS CHAR) = ?
+                 ORDER BY s.created_at DESC
+                 LIMIT 6`,
+                [likePattern, likePattern, likePattern, effectiveQ]
+            );
+            submissions = subRows.map(s => {
+                let extra = {};
+                try {
+                    extra = typeof s.extra_fields === 'string' ? JSON.parse(s.extra_fields) : (s.extra_fields || {});
+                } catch (_) { }
+                return {
+                    id: s.id,
+                    content_id: s.content_id,
+                    content_title: s.content_title || `Content #${s.content_id}`,
+                    content_slug: s.content_slug,
+                    table_code: matchGroupCodeFromMeta({ title: s.content_title, slug: s.content_slug, seo_meta_title: s.seo_meta_title }),
+                    lead_email: extra.email || extra.work_email || extra.Email || null,
+                    lead_name: [extra.first_name || extra.firstName, extra.last_name || extra.lastName].filter(Boolean).join(' ') || extra.name || extra.full_name || null,
+                    lead_company: extra.company || extra.company_name || null,
+                    created_at: s.created_at
+                };
+            });
+        } catch (subErr) {
+            console.warn('[globalSearch] submissions lookup:', subErr.message);
+        }
+
+        // 3. Search Users
+        let users = [];
+        try {
+            const [userRows] = await pool.query(
+                `SELECT id, first_name, last_name, email, role
+                 FROM users
+                 WHERE first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR CONCAT(first_name, ' ', COALESCE(last_name, '')) LIKE ?
+                 ORDER BY id DESC
+                 LIMIT 5`,
+                [likePattern, likePattern, likePattern, likePattern]
+            );
+            users = userRows;
+        } catch (userErr) {
+            console.warn('[globalSearch] users lookup:', userErr.message);
+        }
+
+        res.json({
+            success: true,
+            query: effectiveQ,
+            contents,
+            submissions,
+            users
+        });
+    } catch (error) {
+        console.error('[globalSearch] Error:', error);
+        res.status(500).json({ message: 'Server error performing global search' });
+    }
+};

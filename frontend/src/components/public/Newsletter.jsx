@@ -37,7 +37,7 @@ const Newsletter = () => {
       form.resetFields();
     } catch (error) {
       console.error('Newsletter subscription error:', error);
-      const isAlreadySub = error.response?.status === 409 || error.response?.status === 400 || error.response?.data?.alreadySubscribed;
+      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (error.response?.data?.message && error.response.data.message.toLowerCase().includes('already subscribed'));
       if (isAlreadySub) {
         showInfo(
           'Already Subscribed 📬',

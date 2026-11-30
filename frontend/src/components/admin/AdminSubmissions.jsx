@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons';
 import axios from 'axios';
 import moment from 'moment';
+import { useLocation } from 'react-router-dom';
 import { formatDateForCSV, formatDateForDisplay, DATE_FORMATS, formatTimestampForFilename } from '../../utils/dateHelper';
 import { formatDisplayPhone } from '../../utils/countryCodes';
 import { matchesSmartSearch } from '../../utils/adminSearchHelper';
@@ -74,10 +75,19 @@ const exportToExcel = (columns, rows, fileNamePrefix = 'form_submissions') => {
 };
 
 const AdminSubmissions = () => {
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState('forms'); // 'forms' | 'webinars' | 'contacts' | 'newsletter'
   const [tables, setTables] = useState([]);
   const [loadingTables, setLoadingTables] = useState(true);
-  const [searchTable, setSearchTable] = useState('');
+  const [searchTable, setSearchTable] = useState(() => new URLSearchParams(location.search).get('search') || '');
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('search');
+    if (q !== null) {
+      setSearchTable(q);
+      setActiveTab('forms');
+    }
+  }, [location.search]);
 
   // Webinar Registrations state
   const [webinarRegistrations, setWebinarRegistrations] = useState([]);

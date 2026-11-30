@@ -19,7 +19,7 @@ import {
 } from '@ant-design/icons';
 import axios from 'axios';
 import moment from 'moment';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import './radar/RadarStyles.css';
@@ -279,6 +279,7 @@ const AdminContent = () => {
   const { darkMode } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Primary Data State
   const [allContents, setAllContents] = useState([]);
@@ -290,7 +291,15 @@ const AdminContent = () => {
   // Filters & Controls
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
   const [activeTypeTab, setActiveTypeTab] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(location.search).get('search') || '');
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('search');
+    if (q !== null) {
+      setSearchQuery(q);
+      setCurrentPage(1);
+    }
+  }, [location.search]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest'); // 'newest', 'oldest', 'views', 'title'

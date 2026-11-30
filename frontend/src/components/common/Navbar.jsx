@@ -7,7 +7,8 @@ import {
   CheckOutlined, DownOutlined, RightOutlined, SunOutlined, MoonOutlined,
   FileTextOutlined, TeamOutlined, FireOutlined, ReadOutlined,
   GlobalOutlined, FolderOpenOutlined, LineChartOutlined, CalendarOutlined,
-  AppstoreOutlined, BuildOutlined, CompassOutlined
+  AppstoreOutlined, BuildOutlined, CompassOutlined,
+  CheckCircleFilled, LinkedinFilled, TwitterOutlined, BankOutlined
 } from '@ant-design/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -469,6 +470,7 @@ const Navbar = () => {
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [liveResults, setLiveResults] = useState([]);
+  const [liveAuthors, setLiveAuthors] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [showLiveDropdown, setShowLiveDropdown] = useState(false);
   const searchDebounceRef = useRef(null);
@@ -569,15 +571,23 @@ const Navbar = () => {
     const q = searchQuery.trim();
     if (q.length < 2) {
       setLiveResults([]);
+      setLiveAuthors([]);
       setSearchLoading(false);
       return;
     }
     setSearchLoading(true);
     searchDebounceRef.current = setTimeout(async () => {
       try {
-        const { data } = await axios.get('/api/public/search', { params: { q, limit: 6 } });
-        setLiveResults(Array.isArray(data) ? data : []);
+        const { data } = await axios.get('/api/public/search', { params: { q, limit: 6, include_authors: 1 } });
+        if (data && !Array.isArray(data)) {
+          setLiveAuthors(Array.isArray(data.authors) ? data.authors : []);
+          setLiveResults(Array.isArray(data.contents) ? data.contents : []);
+        } else {
+          setLiveAuthors([]);
+          setLiveResults(Array.isArray(data) ? data : []);
+        }
       } catch {
+        setLiveAuthors([]);
         setLiveResults([]);
       } finally {
         setSearchLoading(false);
@@ -588,6 +598,200 @@ const Navbar = () => {
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     };
   }, [searchQuery]);
+
+  const renderAuthorMatchCards = (compact = false) => {
+    if (!liveAuthors || liveAuthors.length === 0) return null;
+
+    const normalizeSocialUrl = (url, prefix) => {
+      if (!url) return null;
+      const trimmed = String(url).trim();
+      if (!trimmed) return null;
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `${prefix}${trimmed.replace(/^\/+/, '')}`;
+    };
+
+    const resolveAvatarSrc = (avatar) => {
+      if (!avatar) return null;
+      if (/^(https?:|data:|\/)/i.test(avatar)) return avatar;
+      return `/uploads/${avatar}`;
+    };
+
+    return (
+      <div style={{
+        padding: compact ? '10px 12px' : '12px 14px',
+        borderBottom: darkMode ? '1px solid #334155' : '1px solid #E2E8F0',
+        background: darkMode
+          ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.85) 100%)'
+          : 'linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)'
+      }}>
+        <div style={{
+          fontSize: 10,
+          fontWeight: 700,
+          letterSpacing: '0.5px',
+          color: darkMode ? '#94A3B8' : '#64748B',
+          marginBottom: 8
+        }}>
+          AUTHOR PROFILE
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {liveAuthors.map((author) => {
+            const fullName = [author.first_name, author.last_name].filter(Boolean).join(' ').trim() || 'Author';
+            const initials = `${(author.first_name || 'A')[0]}${(author.last_name || '')[0] || ''}`.toUpperCase();
+            const designation = [author.job_title, author.company_name].filter(Boolean).join(' • ');
+            const linkedinUrl = normalizeSocialUrl(author.linkedin_url, 'https://linkedin.com/in/');
+            const twitterUrl = normalizeSocialUrl(author.twitter_url, 'https://x.com/');
+            const avatarSrc = resolveAvatarSrc(author.avatar);
+
+            return (
+              <div
+                key={`author-${author.id}`}
+                onClick={() => {
+                  setSearchVisible(false);
+                  setMobileSearchOpen(false);
+                  setMobileOpen(false);
+                  navigate(`/authors/${author.id}`);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: compact ? 10 : 14,
+                  padding: compact ? 10 : 12,
+                  borderRadius: 12,
+                  background: darkMode ? 'rgba(30, 41, 59, 0.75)' : '#FFFFFF',
+                  border: darkMode ? '1px solid #334155' : '1px solid #E2E8F0',
+                  cursor: 'pointer',
+                  transition: 'border-color .15s ease, box-shadow .15s ease'
+                }}
+              >
+                {avatarSrc ? (
+                  <Avatar
+                    size={compact ? 48 : 60}
+                    src={avatarSrc}
+                    style={{
+                      flexShrink: 0,
+                      border: '2px solid #0AAEEF',
+                      boxShadow: '0 4px 12px rgba(10, 174, 239, 0.2)'
+                    }}
+                  />
+                ) : (
+                  <div style={{
+                    width: compact ? 48 : 60,
+                    height: compact ? 48 : 60,
+                    borderRadius: '50%',
+                    flexShrink: 0,
+                    background: 'linear-gradient(135deg, #0AAEEF, #2563EB)',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 800,
+                    fontSize: compact ? 16 : 20,
+                    border: '2px solid #38BDF8'
+                  }}>
+                    {initials}
+                  </div>
+                )}
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{
+                      fontSize: compact ? 13.5 : 15,
+                      fontWeight: 800,
+                      color: darkMode ? '#F8FAFC' : '#0F172A'
+                    }}>
+                      {fullName}
+                    </span>
+                    <CheckCircleFilled style={{ color: '#0EA5E9', fontSize: 14 }} />
+                  </div>
+
+                  {designation && (
+                    <div style={{
+                      fontSize: compact ? 11.5 : 12.5,
+                      color: darkMode ? '#94A3B8' : '#475569',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      marginTop: 2
+                    }}>
+                      <BankOutlined style={{ color: '#38BDF8', fontSize: 12 }} />
+                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {designation}
+                      </span>
+                    </div>
+                  )}
+
+                  {author.bio && (
+                    <div style={{
+                      marginTop: 6,
+                      fontSize: compact ? 11.5 : 12,
+                      lineHeight: 1.45,
+                      color: darkMode ? '#CBD5E1' : '#334155',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden'
+                    }}>
+                      {author.bio}
+                    </div>
+                  )}
+
+                  {(linkedinUrl || twitterUrl) && (
+                    <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      {linkedinUrl && (
+                        <a
+                          href={linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            padding: '3px 10px',
+                            borderRadius: 16,
+                            background: '#0A66C2',
+                            color: '#FFFFFF',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                          }}
+                        >
+                          <LinkedinFilled style={{ fontSize: 12 }} />
+                          <span>LinkedIn</span>
+                        </a>
+                      )}
+                      {twitterUrl && (
+                        <a
+                          href={twitterUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            padding: '3px 10px',
+                            borderRadius: 16,
+                            background: darkMode ? '#0F172A' : '#1E293B',
+                            color: '#FFFFFF',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                          }}
+                        >
+                          <TwitterOutlined style={{ fontSize: 12 }} />
+                          <span>Twitter</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   // Close mobile drawer and mobile search on route navigation
   useEffect(() => {
@@ -1094,11 +1298,11 @@ const Navbar = () => {
                       </div>
 
                       {/* Dropdown Results */}
-                      {searchLoading && liveResults.length === 0 ? (
+                      {searchLoading && liveResults.length === 0 && liveAuthors.length === 0 ? (
                         <div style={{ padding: '24px 16px', textAlign: 'center', color: darkMode ? '#94A3B8' : '#64748B', fontSize: 12.5 }}>
                           Searching across title, author, category & content type...
                         </div>
-                      ) : liveResults.length === 0 ? (
+                      ) : liveResults.length === 0 && liveAuthors.length === 0 ? (
                         <div style={{ padding: '20px 16px', textAlign: 'center', color: darkMode ? '#94A3B8' : '#64748B', fontSize: 12.5 }}>
                           <div>No immediate results for "<strong>{searchQuery}</strong>"</div>
                           <div style={{ fontSize: 11, marginTop: 4, color: darkMode ? '#64748B' : '#94A3B8' }}>
@@ -1106,7 +1310,8 @@ const Navbar = () => {
                           </div>
                         </div>
                       ) : (
-                        <div style={{ maxHeight: 330, overflowY: 'auto' }}>
+                        <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+                          {renderAuthorMatchCards(false)}
                           {liveResults.map((item) => (
                             <div
                               key={item.id}
@@ -1477,12 +1682,14 @@ const Navbar = () => {
                   maxHeight: 260,
                   overflowY: 'auto'
                 }}>
-                  {searchLoading && liveResults.length === 0 ? (
+                  {searchLoading && liveResults.length === 0 && liveAuthors.length === 0 ? (
                     <div style={{ padding: '14px', textAlign: 'center', fontSize: 12, color: darkMode ? '#94A3B8' : '#64748B' }}>
                       <Spin size="small" style={{ marginRight: 6 }} /> Searching...
                     </div>
-                  ) : liveResults.length > 0 ? (
-                    liveResults.map(item => (
+                  ) : (liveResults.length > 0 || liveAuthors.length > 0) ? (
+                    <>
+                      {renderAuthorMatchCards(true)}
+                      {liveResults.map(item => (
                       <div
                         key={item.id}
                         onClick={() => handleSelectResult(item)}
@@ -1507,7 +1714,8 @@ const Navbar = () => {
                         </div>
                         <RightOutlined style={{ fontSize: 10, color: '#94A3B8' }} />
                       </div>
-                    ))
+                    ))}
+                    </>
                   ) : (
                     <div style={{ padding: '12px', textAlign: 'center', fontSize: 12, color: darkMode ? '#94A3B8' : '#64748B' }}>
                       No direct matches. Tap "View all results" below.
@@ -1616,12 +1824,14 @@ const Navbar = () => {
                 maxHeight: 260,
                 overflowY: 'auto'
               }}>
-                {searchLoading && liveResults.length === 0 ? (
+                {searchLoading && liveResults.length === 0 && liveAuthors.length === 0 ? (
                   <div style={{ padding: '14px', textAlign: 'center', fontSize: 12, color: darkMode ? '#94A3B8' : '#64748B' }}>
                     <Spin size="small" style={{ marginRight: 6 }} /> Searching...
                   </div>
-                ) : liveResults.length > 0 ? (
-                  liveResults.map(item => (
+                ) : (liveResults.length > 0 || liveAuthors.length > 0) ? (
+                  <>
+                    {renderAuthorMatchCards(true)}
+                    {liveResults.map(item => (
                     <div
                       key={item.id}
                       onClick={() => handleSelectResult(item)}
@@ -1646,7 +1856,8 @@ const Navbar = () => {
                       </div>
                       <RightOutlined style={{ fontSize: 10, color: '#94A3B8' }} />
                     </div>
-                  ))
+                  ))}
+                  </>
                 ) : (
                   <div style={{ padding: '12px', textAlign: 'center', fontSize: 12, color: darkMode ? '#94A3B8' : '#64748B' }}>
                     No direct matches. Tap "View all results" below.

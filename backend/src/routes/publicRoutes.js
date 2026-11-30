@@ -18,6 +18,9 @@ router.get('/content', publicController.getPublishedContent);
 router.get('/content/:slug', publicController.getContentBySlug);
 // Increment view count when content is clicked
 router.post('/content/:id/view', apiLimiter, contentController.incrementContentView);
+// Public comments on content details page
+router.get('/content/:id/comments', apiLimiter, publicController.getContentComments);
+router.post('/content/:id/comments', strictLimiter, publicController.addContentComment);
 // Alias routes for landing pages — /lp/:slug and /landing-page/:slug resolve the same as /content/:slug
 router.get('/lp/:slug', publicController.getContentBySlug);
 router.get('/landing-page/:slug', publicController.getContentBySlug);

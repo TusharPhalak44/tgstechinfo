@@ -49,7 +49,7 @@ const ArticleNewsletterBanner = ({ darkMode = false, contentTitle = '', content 
       setSubscribedEmail(trimmed);
       setEmail('');
     } catch (err) {
-      const isAlreadySub = err.response?.status === 409 || err.response?.status === 400 || err.response?.data?.alreadySubscribed || (err.response?.data?.message && err.response.data.message.toLowerCase().includes('already subscribed'));
+      const isAlreadySub = err.response?.status === 409 || err.response?.data?.alreadySubscribed || (err.response?.data?.message && err.response.data.message.toLowerCase().includes('already subscribed'));
       const msg = isAlreadySub
         ? (err.response?.data?.message || 'This email has been already subscribed')
         : (err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to subscribe. Please try again.');

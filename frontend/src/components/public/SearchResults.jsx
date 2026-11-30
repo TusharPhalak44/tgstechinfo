@@ -1,12 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import { Input, Tag, Spin, Empty, Typography, Button } from 'antd';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { Input, Tag, Spin, Empty, Typography, Button, Avatar, Tooltip } from 'antd';
 import {
   SearchOutlined,
   UserOutlined,
   ClockCircleOutlined,
   CalendarOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  CheckCircleFilled,
+  LinkedinFilled,
+  TwitterOutlined,
+  BankOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import { resolveContentRoute } from '../../lib/contentRoute';
@@ -39,10 +43,12 @@ const SUGGESTED_SEARCHES = [
 ];
 
 const SearchResults = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
   const [query, setQuery] = useState(q);
   const [results, setResults] = useState([]);
+  const [authors, setAuthors] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('all');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('all');
@@ -54,12 +60,24 @@ const SearchResults = () => {
     setSelectedCategoryFilter('all');
     if (q.trim().length < 2) {
       setResults([]);
+      setAuthors([]);
       return;
     }
     setLoading(true);
-    axios.get('/api/public/search', { params: { q: q.trim(), limit: 50 } })
-      .then(({ data }) => setResults(Array.isArray(data) ? data : []))
-      .catch(() => setResults([]))
+    axios.get('/api/public/search', { params: { q: q.trim(), limit: 50, include_authors: 1 } })
+      .then(({ data }) => {
+        if (data && !Array.isArray(data)) {
+          setAuthors(Array.isArray(data.authors) ? data.authors : []);
+          setResults(Array.isArray(data.contents) ? data.contents : []);
+        } else {
+          setAuthors([]);
+          setResults(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(() => {
+        setAuthors([]);
+        setResults([]);
+      })
       .finally(() => setLoading(false));
   }, [q]);
 
@@ -229,7 +247,7 @@ const SearchResults = () => {
             You can search by content title, author name, category name, content type, or combined terms like "Article - Technology".
           </p>
         </div>
-      ) : results.length === 0 ? (
+      ) : results.length === 0 && authors.length === 0 ? (
         <div style={{
           textAlign: 'center',
           padding: '48px 24px',
@@ -252,6 +270,184 @@ const SearchResults = () => {
         </div>
       ) : (
         <>
+          {/* Matching Author Profile Section (below search bar) */}
+          {authors.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 24 }}>
+              {authors.map((author) => {
+                const fullName = [author.first_name, author.last_name].filter(Boolean).join(' ').trim() || 'Author';
+                const initials = `${(author.first_name || 'A')[0]}${(author.last_name || '')[0] || ''}`.toUpperCase();
+                const designation = [author.job_title, author.company_name].filter(Boolean).join(' • ');
+                const isAdmin = author.role === 'admin';
+                const normalizeSocial = (url, prefix) => {
+                  if (!url) return null;
+                  const t = String(url).trim();
+                  if (!t) return null;
+                  return /^https?:\/\//i.test(t) ? t : `${prefix}${t.replace(/^\/+/, '')}`;
+                };
+                const linkedinUrl = normalizeSocial(author.linkedin_url, 'https://linkedin.com/in/');
+                const twitterUrl = normalizeSocial(author.twitter_url, 'https://x.com/');
+                const avatarSrc = author.avatar
+                  ? (/^(https?:|data:|\/)/i.test(author.avatar) ? author.avatar : `/uploads/${author.avatar}`)
+                  : null;
+
+                return (
+                  <div
+                    key={`search-author-${author.id}`}
+                    onClick={() => navigate(`/authors/${author.id}`)}
+                    style={{
+                      background: darkMode
+                        ? 'linear-gradient(180deg, #0f172a 0%, #1e293b 100%)'
+                        : 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)',
+                      border: darkMode ? '1px solid #334155' : '1px solid #e2e8f0',
+                      borderRadius: 16,
+                      padding: '22px 24px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 22,
+                      flexWrap: 'wrap',
+                      cursor: 'pointer',
+                      boxShadow: darkMode ? '0 4px 20px rgba(0,0,0,0.25)' : '0 4px 20px rgba(15,23,42,0.05)'
+                    }}
+                  >
+                    {avatarSrc ? (
+                      <Avatar
+                        size={86}
+                        src={avatarSrc}
+                        style={{
+                          border: '3px solid #0AAEEF',
+                          boxShadow: '0 6px 18px rgba(10, 174, 239, 0.25)',
+                          flexShrink: 0
+                        }}
+                      />
+                    ) : (
+                      <div style={{
+                        width: 86,
+                        height: 86,
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #0AAEEF 0%, #2563EB 100%)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 28,
+                        fontWeight: 900,
+                        flexShrink: 0,
+                        border: '3px solid #38BDF8',
+                        boxShadow: '0 6px 18px rgba(10, 174, 239, 0.25)'
+                      }}>
+                        {initials}
+                      </div>
+                    )}
+
+                    <div style={{ flex: 1, minWidth: 240 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                        <span style={{
+                          fontSize: 22,
+                          fontWeight: 900,
+                          color: darkMode ? '#f8fafc' : '#0f172a',
+                          letterSpacing: '-0.02em'
+                        }}>
+                          {fullName}
+                        </span>
+                        <CheckCircleFilled style={{ color: '#0ea5e9', fontSize: 18 }} title="Verified Author" />
+                        <Tag
+                          color={isAdmin ? 'blue' : 'purple'}
+                          style={{ padding: '2px 10px', borderRadius: 14, fontSize: 11.5, fontWeight: 700, margin: 0 }}
+                        >
+                          {isAdmin ? 'Editorial Team & Admin' : 'Verified Contributor'}
+                        </Tag>
+                      </div>
+
+                      {designation && (
+                        <div style={{
+                          fontSize: 14,
+                          color: darkMode ? '#94a3b8' : '#475569',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 7,
+                          marginBottom: 8
+                        }}>
+                          <BankOutlined style={{ color: '#38bdf8' }} />
+                          <span>{designation}</span>
+                        </div>
+                      )}
+
+                      {author.bio && (
+                        <div style={{
+                          fontSize: 13.5,
+                          lineHeight: 1.55,
+                          color: darkMode ? '#cbd5e1' : '#334155',
+                          background: darkMode ? 'rgba(30, 41, 59, 0.6)' : 'rgba(255, 255, 255, 0.85)',
+                          padding: '10px 14px',
+                          borderRadius: 10,
+                          border: darkMode ? '1px solid #334155' : '1px solid #e2e8f0',
+                          maxWidth: 720
+                        }}>
+                          {author.bio}
+                        </div>
+                      )}
+
+                      {(linkedinUrl || twitterUrl) && (
+                        <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                          {linkedinUrl && (
+                            <Tooltip title={`Connect with ${fullName} on LinkedIn`}>
+                              <a
+                                href={linkedinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  padding: '5px 13px',
+                                  borderRadius: 18,
+                                  background: '#0A66C2',
+                                  color: '#ffffff',
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  textDecoration: 'none'
+                                }}
+                              >
+                                <LinkedinFilled style={{ fontSize: 14 }} />
+                                <span>LinkedIn</span>
+                              </a>
+                            </Tooltip>
+                          )}
+                          {twitterUrl && (
+                            <Tooltip title={`Follow ${fullName} on X (Twitter)`}>
+                              <a
+                                href={twitterUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  padding: '5px 13px',
+                                  borderRadius: 18,
+                                  background: darkMode ? '#0f172a' : '#1E293B',
+                                  color: '#ffffff',
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  textDecoration: 'none'
+                                }}
+                              >
+                                <TwitterOutlined style={{ fontSize: 14 }} />
+                                <span>Twitter</span>
+                              </a>
+                            </Tooltip>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {/* Result summary and filter pills */}
           <div style={{
             display: 'flex',

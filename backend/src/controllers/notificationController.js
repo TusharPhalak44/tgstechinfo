@@ -116,8 +116,11 @@ const TYPE_ALIASES = {
 
 exports.searchContent = async (req, res) => {
     try {
-        const { q, category, content_type } = req.query;
-        if (!q || q.trim().length < 2) return res.json([]);
+        const { q, category, content_type, include_authors } = req.query;
+        const wantAuthors = include_authors === '1' || include_authors === 'true';
+        if (!q || q.trim().length < 2) {
+            return res.json(wantAuthors ? { authors: [], contents: [] } : []);
+        }
 
         const raw = q.trim();
         const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
@@ -245,7 +248,43 @@ exports.searchContent = async (req, res) => {
             limit
         ]);
 
-        res.json(rows);
+        if (!wantAuthors) {
+            return res.json(rows);
+        }
+
+        // Also fetch matching authors for the navbar search dropdown
+        let authors = [];
+        try {
+            const authorTokenClauses = tokens.map(() => `(
+                CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) LIKE ? OR
+                u.first_name LIKE ? OR
+                u.last_name LIKE ?
+            )`).join(' AND ');
+            const authorParams = [];
+            tokens.forEach(tok => {
+                const tokLike = `%${tok}%`;
+                authorParams.push(tokLike, tokLike, tokLike);
+            });
+
+            const [authorRows] = await pool.query(
+                `SELECT DISTINCT
+                    u.id, u.first_name, u.last_name, u.avatar, u.bio,
+                    u.job_title, u.company_name, u.linkedin_url, u.twitter_url, u.role
+                 FROM users u
+                 INNER JOIN contents c ON c.user_id = u.id
+                    AND c.status = 'published'
+                    AND (c.is_visible_on_site = 1 OR c.is_visible_on_site IS NULL)
+                 WHERE ${authorTokenClauses}
+                 ORDER BY u.id DESC
+                 LIMIT 3`,
+                authorParams
+            );
+            authors = authorRows || [];
+        } catch (authorErr) {
+            console.warn('Author search lookup error:', authorErr.message);
+        }
+
+        res.json({ authors, contents: rows });
     } catch (error) {
         console.error('Search error:', error);
         res.status(500).json({ message: 'Server error' });

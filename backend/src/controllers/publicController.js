@@ -1248,6 +1248,12 @@ exports.subscribeNewsletter = async (req, res) => {
             return res.status(400).json({ message: 'Valid email is required' });
         }
 
+        const { verifyCompanyEmail } = require('../utils/validationHelper');
+        const emailCheck = await verifyCompanyEmail(email);
+        if (!emailCheck.valid) {
+            return res.status(400).json({ success: false, message: emailCheck.error });
+        }
+
         const NewsletterService = require('../services/newsletterService');
         const result = await NewsletterService.subscribe({
             email,
@@ -2468,5 +2474,72 @@ exports.getAuthorById = async (req, res) => {
     } catch (error) {
         console.error('getAuthorById error:', error);
         res.status(500).json({ message: 'Server error fetching author details' });
+    }
+};
+
+// ✅ Get approved comments for a particular content item
+exports.getContentComments = async (req, res) => {
+    try {
+        const contentId = parseInt(req.params.id, 10);
+        if (!contentId || isNaN(contentId)) {
+            return res.status(400).json({ message: 'Invalid content ID' });
+        }
+
+        const ContentComment = require('../models/ContentComment');
+        const comments = await ContentComment.findApprovedByContentId(contentId);
+        res.json({ success: true, comments, total: comments.length });
+    } catch (error) {
+        console.error('getContentComments error:', error);
+        res.status(500).json({ message: 'Server error fetching comments' });
+    }
+};
+
+// ✅ Add a new comment on a particular content item
+exports.addContentComment = async (req, res) => {
+    try {
+        const contentId = parseInt(req.params.id, 10);
+        if (!contentId || isNaN(contentId)) {
+            return res.status(400).json({ message: 'Invalid content ID' });
+        }
+
+        const { author_name, author_email, comment_text, parent_id, user_id } = req.body || {};
+        const cleanName = String(author_name || '').trim();
+        const cleanEmail = String(author_email || '').trim().toLowerCase();
+        const cleanText = String(comment_text || '').trim();
+
+        if (!cleanName || cleanName.length < 2) {
+            return res.status(400).json({ message: 'Please enter your name (at least 2 characters).' });
+        }
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
+        if (!cleanText || cleanText.length < 2) {
+            return res.status(400).json({ message: 'Please enter a comment.' });
+        }
+        if (cleanText.length > 2000) {
+            return res.status(400).json({ message: 'Comment cannot exceed 2000 characters.' });
+        }
+
+        // Verify content exists
+        const [contentRows] = await pool.query('SELECT id FROM contents WHERE id = ? LIMIT 1', [contentId]);
+        if (!contentRows.length) {
+            return res.status(404).json({ message: 'Content not found' });
+        }
+
+        const ContentComment = require('../models/ContentComment');
+        const created = await ContentComment.create({
+            content_id: contentId,
+            parent_id: parent_id ? parseInt(parent_id, 10) : null,
+            user_id: user_id ? parseInt(user_id, 10) : null,
+            author_name: cleanName.slice(0, 120),
+            author_email: cleanEmail.slice(0, 190),
+            comment_text: cleanText,
+            ip_address: req.ip || null
+        });
+
+        res.status(201).json({ success: true, comment: created, message: 'Comment posted successfully!' });
+    } catch (error) {
+        console.error('addContentComment error:', error);
+        res.status(500).json({ message: 'Server error posting comment' });
     }
 };

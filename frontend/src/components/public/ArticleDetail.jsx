@@ -26,6 +26,7 @@ import { formatContentPublishDate, formatDateForLongDisplay, formatDateForDispla
 import ArticleNewsletterBanner from './ArticleNewsletterBanner';
 import { navigateContentItem, resolveContentRoute } from '../../lib/contentRoute';
 import ContentShareModal from './ContentShareModal';
+import ContentComments from './ContentComments';
 import { getAuthorSlug } from '../../utils/authorHelper';
 
 const { Title, Text } = Typography;
@@ -1711,6 +1712,9 @@ const ArticleDetail = () => {
                 </Button>
               </div>
             </div>
+
+            {/* ── VISITOR COMMENTS SECTION ── */}
+            <ContentComments contentId={content?.id} darkMode={darkMode} />
 
           </Col>
 

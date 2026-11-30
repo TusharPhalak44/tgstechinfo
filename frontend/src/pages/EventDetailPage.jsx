@@ -473,7 +473,12 @@ export default function EventDetailPage() {
               <div 
                 className="event-agenda-content"
                 style={{
-                  color: darkMode ? '#CBD5E1' : '#334155'
+                  color: darkMode ? '#CBD5E1' : '#334155',
+                  whiteSpace: /<(p|br|div|ul|ol|li|h[1-6]|table|blockquote|pre)\b/i.test(event.description || '')
+                    ? 'normal'
+                    : 'pre-wrap',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.7
                 }}
                 dangerouslySetInnerHTML={{
                   __html: DOMPurify.sanitize(event.description || '<p>Detailed agenda will be shared with registered attendees.</p>')
@@ -482,30 +487,62 @@ export default function EventDetailPage() {
             </div>
 
             {/* ── VENUE / ONLINE PLATFORM DETAILS ── */}
-            {isOffline && event.venue_name && (
-              <div 
-                className="event-venue-card"
-                style={{
-                  background: darkMode ? '#0F172A' : '#FFFFFF',
-                  border: darkMode ? '1px solid #1E293B' : '1px solid #E2E8F0'
-                }}
-              >
-                <h3 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700, color: darkMode ? '#F1F5F9' : '#0B1F4D' }}>
-                  <EnvironmentOutlined style={{ color: '#EF4444', marginRight: 8 }} /> Venue Location
-                </h3>
-                <div style={{ fontSize: 15, fontWeight: 600, color: darkMode ? '#E2E8F0' : '#1E293B', marginBottom: 4 }}>
-                  {event.venue_name}
-                </div>
-                <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.6, marginBottom: 12 }}>
-                  {event.venue_address} {event.venue_city ? `• ${event.venue_city}` : ''}
-                </div>
-                {event.venue_map_url && (
-                  <a href={event.venue_map_url} target="_blank" rel="noopener noreferrer" style={{ color: '#0284C7', fontWeight: 600, fontSize: 13 }}>
+            {isOffline && (event.venue_name || event.venue_address || event.venue_city) && (() => {
+              const venueQuery = [event.venue_name, event.venue_address, event.venue_city]
+                .filter(Boolean)
+                .join(', ');
+              const mapEmbedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(venueQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
+              const mapExternalUrl = event.venue_map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueQuery)}`;
+
+              return (
+                <div 
+                  className="event-venue-card"
+                  style={{
+                    background: darkMode ? '#0F172A' : '#FFFFFF',
+                    border: darkMode ? '1px solid #1E293B' : '1px solid #E2E8F0'
+                  }}
+                >
+                  <h3 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700, color: darkMode ? '#F1F5F9' : '#0B1F4D' }}>
+                    <EnvironmentOutlined style={{ color: '#EF4444', marginRight: 8 }} /> Venue Location
+                  </h3>
+                  {event.venue_name && (
+                    <div style={{ fontSize: 15, fontWeight: 600, color: darkMode ? '#E2E8F0' : '#1E293B', marginBottom: 4 }}>
+                      {event.venue_name}
+                    </div>
+                  )}
+                  {(event.venue_address || event.venue_city) && (
+                    <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.6, marginBottom: 14 }}>
+                      {[event.venue_address, event.venue_city].filter(Boolean).join(' • ')}
+                    </div>
+                  )}
+
+                  {venueQuery && (
+                    <div style={{
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      border: darkMode ? '1px solid #1E293B' : '1px solid #E2E8F0',
+                      marginBottom: 12,
+                      background: darkMode ? '#1E293B' : '#F8FAFC'
+                    }}>
+                      <iframe
+                        title={`Map for ${event.venue_name || venueQuery}`}
+                        src={mapEmbedSrc}
+                        width="100%"
+                        height="260"
+                        style={{ border: 0, display: 'block' }}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        allowFullScreen
+                      />
+                    </div>
+                  )}
+
+                  <a href={mapExternalUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#0284C7', fontWeight: 600, fontSize: 13 }}>
                     📍 Open in Google Maps →
                   </a>
-                )}
-              </div>
-            )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* ── RIGHT COLUMN: STICKY REGISTRATION CTA WIDGET ─────── */}

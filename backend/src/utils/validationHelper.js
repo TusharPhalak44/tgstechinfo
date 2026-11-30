@@ -1,6 +1,28 @@
 /**
  * Validation & Formatting Helper
  */
+const dns = require('dns').promises;
+
+const DISPOSABLE_OR_FAKE_DOMAINS = new Set([
+    'mailinator.com', '10minutemail.com', 'tempmail.com', 'guerrillamail.com',
+    'throwawaymail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com',
+    'yopmail.com', 'trashmail.com', 'fakeinbox.com', 'maildrop.cc', 'temp-mail.org',
+    'test.com', 'example.com', 'fake.com', 'invalid.com', 'localhost', 'example.org', 'example.net'
+]);
+
+const TYPO_DOMAIN_SUGGESTIONS = {
+    'gmal.com': 'gmail.com',
+    'gmial.com': 'gmail.com',
+    'gmaill.com': 'gmail.com',
+    'gnail.com': 'gmail.com',
+    'gmail.co': 'gmail.com',
+    'yaho.com': 'yahoo.com',
+    'yahooo.com': 'yahoo.com',
+    'hotmal.com': 'hotmail.com',
+    'hotnail.com': 'hotmail.com',
+    'outlok.com': 'outlook.com',
+    'outllok.com': 'outlook.com'
+};
 
 // List of free / personal consumer and disposable email domains
 const FREE_EMAIL_DOMAINS = new Set([
@@ -107,9 +129,109 @@ function formatFullContact(countryCode, contact) {
     return rawContact;
 }
 
+/**
+ * Strict email validation for user registration:
+ * Checks syntax, blocks disposable/fake/typo domains, and verifies DNS MX records.
+ * @param {string} email
+ * @returns {Promise<{ valid: boolean, error?: string, domain?: string }>}
+ */
+async function verifyDeliverableEmail(email) {
+    if (!email || typeof email !== 'string') {
+        return { valid: false, error: 'Email address is required.' };
+    }
+
+    const trimmed = email.trim().toLowerCase();
+    const strictEmailRegex = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+    if (!strictEmailRegex.test(trimmed) || trimmed.includes('..')) {
+        return { valid: false, error: 'Please enter a valid email address.' };
+    }
+
+    const [localPart, domain] = trimmed.split('@');
+    if (!localPart || !domain || localPart.startsWith('.') || localPart.endsWith('.')) {
+        return { valid: false, error: 'Please enter a valid email address.' };
+    }
+
+    const tld = domain.split('.').pop();
+    if (!tld || tld.length < 2 || /^\d+$/.test(tld)) {
+        return { valid: false, error: 'Please enter a valid email domain.' };
+    }
+
+    if (TYPO_DOMAIN_SUGGESTIONS[domain]) {
+        return {
+            valid: false,
+            domain,
+            error: `Invalid email domain "${domain}". Did you mean "${TYPO_DOMAIN_SUGGESTIONS[domain]}"?`
+        };
+    }
+
+    if (DISPOSABLE_OR_FAKE_DOMAINS.has(domain)) {
+        return {
+            valid: false,
+            domain,
+            error: 'Temporary, disposable, or test email addresses are not allowed. Please use a real email address.'
+        };
+    }
+
+    try {
+        const mxPromise = dns.resolveMx(domain);
+        const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(Object.assign(new Error('DNS timeout'), { code: 'ETIMEOUT' })), 3000)
+        );
+        const mxRecords = await Promise.race([mxPromise, timeoutPromise]);
+        if (!Array.isArray(mxRecords) || mxRecords.length === 0) {
+            return {
+                valid: false,
+                domain,
+                error: `The email domain "${domain}" cannot receive emails. Please enter a valid email address.`
+            };
+        }
+    } catch (dnsErr) {
+        if (dnsErr && (dnsErr.code === 'ENOTFOUND' || dnsErr.code === 'ENODATA' || dnsErr.code === 'ESERVFAIL')) {
+            return {
+                valid: false,
+                domain,
+                error: `The email domain "${domain}" does not exist or cannot receive emails. Please check your email address.`
+            };
+        }
+        // On transient network/DNS timeout, fall back to syntax + domain checks
+        console.warn(`[verifyDeliverableEmail] DNS check skipped for ${domain}:`, dnsErr.code || dnsErr.message);
+    }
+
+    return { valid: true, domain };
+}
+
+/**
+ * Strict company/business email validation:
+ * 1. Checks strict email format & valid TLD
+ * 2. Blocks free/personal/disposable email domains (gmail, yahoo, outlook, etc.)
+ * 3. Verifies DNS MX records for the company domain
+ * @param {string} email
+ * @returns {Promise<{ valid: boolean, error?: string, domain?: string }>}
+ */
+async function verifyCompanyEmail(email) {
+    const deliverable = await verifyDeliverableEmail(email);
+    if (!deliverable.valid) {
+        return deliverable;
+    }
+
+    const domain = deliverable.domain;
+    if (FREE_EMAIL_DOMAINS.has(domain)) {
+        return {
+            valid: false,
+            domain,
+            error: `Please enter a valid company/work email address (e.g. name@company.com). Personal email providers like ${domain} are not allowed.`
+        };
+    }
+
+    return { valid: true, domain };
+}
+
 module.exports = {
     FREE_EMAIL_DOMAINS,
+    DISPOSABLE_OR_FAKE_DOMAINS,
     validateProfessionalEmail,
+    verifyDeliverableEmail,
+    verifyCompanyEmail,
     sanitizeCountryCode,
     formatFullContact
 };

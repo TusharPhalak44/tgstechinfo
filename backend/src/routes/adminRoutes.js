@@ -11,6 +11,9 @@ const { upload, uploadWithPdf, uploadZip } = require('../middleware/upload');
 // All admin routes require authentication
 router.use(authenticate);
 
+// Global admin navbar search
+router.get('/global-search', hasAnyPermission(['content.publish', 'content.read', 'user.read', 'analytics.read']), adminController.globalSearch);
+
 // Notifications
 router.get('/notifications', hasPermission('settings.read'), notificationController.getNotifications);
 router.put('/notifications/:id/read', hasPermission('settings.update'), notificationController.markAsRead);
