@@ -423,7 +423,7 @@ class Content {
             webinar_date || null,
             hosted_by || null,
             platform || null,
-            webinar_type || 'live',
+            webinar_type || null,
             join_link || null,
             parseOptionalId(reading_time),
             status,

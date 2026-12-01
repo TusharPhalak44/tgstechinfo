@@ -298,10 +298,10 @@ const ContentComments = ({ contentId, darkMode = false }) => {
           onChange={(e) => setCommentText(e.target.value)}
           maxLength={2000}
           showCount
-          style={{ borderRadius: 10, marginBottom: 16 }}
+          style={{ borderRadius: 10, marginBottom: 28 }}
         />
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
           <Button
             type="primary"
             htmlType="submit"

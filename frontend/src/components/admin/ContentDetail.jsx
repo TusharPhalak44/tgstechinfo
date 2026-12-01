@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import './radar/RadarStyles.css';
 import { formatContentPublishDate, formatDateForDisplay, formatWebinarDate } from '../../utils/dateHelper';
 import { formatViewsToM } from '../../utils/numberHelper';
+import { resolveContentRoute } from '../../lib/contentRoute';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -493,14 +494,25 @@ const ContentDetail = () => {
                   </div>
                 )}
 
-                {content.slug && (
-                  <div>
-                    <Text style={{ fontSize: '0.75rem', color: textMuted, display: 'block', marginBottom: 4 }}>URL Slug</Text>
-                    <Text style={{ fontSize: '0.9rem', color: '#0AAEEF', fontWeight: 600, display: 'block' }}>
-                      {content.slug}
-                    </Text>
-                  </div>
-                )}
+                {content.slug && (() => {
+                  const resolved = resolveContentRoute(content);
+                  const fullUrl = resolved.url.startsWith('http')
+                    ? resolved.url
+                    : `${window.location.origin}${resolved.url.startsWith('/') ? '' : '/'}${resolved.url}`;
+                  return (
+                    <div>
+                      <Text style={{ fontSize: '0.75rem', color: textMuted, display: 'block', marginBottom: 4 }}>URL Slug</Text>
+                      <a
+                        href={fullUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: '0.9rem', color: '#0AAEEF', fontWeight: 600, display: 'block', wordBreak: 'break-all' }}
+                      >
+                        {fullUrl}
+                      </a>
+                    </div>
+                  );
+                })()}
 
                 {content.canonical_url && (
                   <div>
@@ -514,7 +526,7 @@ const ContentDetail = () => {
             </Card>
 
             {/* Webinar Details Card if Webinar */}
-            {(content.hosted_by || content.platform || content.webinar_type) && (
+            {(content.content_type_name || content.content_type || '').toLowerCase() === 'webinar' && (content.hosted_by || content.platform || content.webinar_type || content.webinar_date || content.join_link) && (
               <Card className="radar-glass-panel" style={{ background: bgCard, borderColor, marginBottom: 24 }}>
                 <Title level={4} style={{ color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.8rem', marginBottom: 16 }}>
                   Webinar Metadata

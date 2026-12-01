@@ -69,7 +69,7 @@ exports.createContent = async (req, res) => {
             webinar_date: req.body.webinar_date || null,
             hosted_by: req.body.hosted_by || null,
             platform: req.body.platform || null,
-            webinar_type: req.body.webinar_type || 'live',
+            webinar_type: req.body.webinar_type || null,
             join_link: req.body.join_link || null,
             tags: req.body.tags ? (Array.isArray(req.body.tags) ? req.body.tags : String(req.body.tags).split(',').map(t => t.trim()).filter(Boolean)) : [],
             custom_fields: safeJsonParse(req.body.custom_fields),

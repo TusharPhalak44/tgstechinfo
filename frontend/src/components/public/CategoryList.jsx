@@ -7,7 +7,6 @@ import moment from 'moment';
 import { useTheme } from '../../context/ThemeContext';
 import { useFeedbackModal } from '../../context/FeedbackModalContext';
 import { navigateContentItem, resolveContentRoute } from '../../lib/contentRoute';
-import WebinarCountdown from '../common/WebinarCountdown';
 import { formatContentPublishDate, formatWebinarDate } from '../../utils/dateHelper';
 import { formatViewsToM } from '../../utils/numberHelper';
 import { getAuthorSlug } from '../../utils/authorHelper';
@@ -465,13 +464,6 @@ const PublishingHeroHeader = ({ title, accent, totalCount, featuredPost, navigat
                   {featuredPost.title}
                 </h3>
 
-                {/* Countdown for Live Webinar in Hero */}
-                {isFeaturedLiveWebinar && featuredPost.webinar_date && (
-                  <div style={{ marginBottom: 12 }}>
-                    <WebinarCountdown webinarDate={featuredPost.webinar_date} darkMode={darkMode} />
-                  </div>
-                )}
-
                 <p style={{
                   margin: 0,
                   fontSize: '0.8125rem',
@@ -533,22 +525,20 @@ const ListItem = ({ item, navigate, accent, darkMode, isMobile: propIsMobile, is
     >
       {/* Thumbnail */}
       <div style={{ 
-        width: isMobile ? '100%' : 240, 
+        width: isMobile ? '100%' : 260, 
         maxWidth: '100%',
-        height: isMobile ? 180 : 155, 
+        height: isMobile ? 190 : 155, 
         flexShrink: 0, 
         borderRadius: 10, 
         overflow: 'hidden', 
-        background: darkMode ? '#1e293b' : '#f0f4ff', 
+        background: darkMode ? '#0f172a' : '#f1f5f9', 
         position: 'relative',
-        minHeight: isMobile ? 180 : 155,
-        maxHeight: isMobile ? 180 : 155,
+        minHeight: isMobile ? 190 : 155,
+        maxHeight: isMobile ? 190 : 155,
         boxSizing: 'border-box'
       }} className="cat-list-item-thumb">
         {bannerSrc
-          ? <img src={bannerSrc} alt={item.title} className="cat-list-item-thumb-img" style={{ transition: 'transform .4s ease', width: '100%', height: '100%', objectFit: 'cover' }}
-              onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
-              onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+          ? <img src={bannerSrc} alt={item.title} className="cat-list-item-thumb-img" style={{ width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'auto' }}
               onError={e => { e.target.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80'; }}
             />
           : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isMobile ? 40 : 32 }}>{isEvent ? '📅' : '📄'}</div>
@@ -716,9 +706,9 @@ const SidebarPost = ({ item, index = 0, navigate, accent, darkMode, isCategoryPa
       onMouseEnter={e => e.currentTarget.style.background = darkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'}
       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
     >
-      <div style={{ width: isMobile ? 80 : 64, height: isMobile ? 60 : 52, flexShrink: 0, borderRadius: 7, overflow: 'hidden', background: darkMode ? '#1e293b' : '#f0f4ff', position: 'relative' }}>
+      <div style={{ width: isMobile ? 80 : 64, height: isMobile ? 60 : 52, flexShrink: 0, borderRadius: 7, overflow: 'hidden', background: darkMode ? '#0f172a' : '#f1f5f9', position: 'relative' }}>
         {getBannerSrc(item.banner_image)
-          ? <img src={getBannerSrc(item.banner_image)} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.target.style.display = 'none'; }} />
+          ? <img src={getBannerSrc(item.banner_image)} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={e => { e.target.style.display = 'none'; }} />
           : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isMobile ? 24 : 20 }}>{((item.content_type_name || item.content_type || '').toLowerCase() === 'event' || item.content_type_id === 5) ? '📅' : '📄'}</div>
         }
         {/* Trending Rank Pill */}

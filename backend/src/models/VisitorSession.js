@@ -125,6 +125,16 @@ class VisitorSession {
         return await VisitorSession.findByUuid(session_uuid);
     }
 
+    static async incrementPageCount(session_uuid) {
+        if (!session_uuid) return;
+        const query = `
+            UPDATE visitor_sessions
+            SET total_pages_visited = COALESCE(total_pages_visited, 0) + 1
+            WHERE session_uuid = ?
+        `;
+        await pool.query(query, [session_uuid]);
+    }
+
     static async getAnalytics(filters = {}) {
         let baseWhere = ' WHERE 1=1';
         const values = [];

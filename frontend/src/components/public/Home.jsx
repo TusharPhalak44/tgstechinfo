@@ -2549,7 +2549,7 @@ const HeroCard = ({ article, navigate, onImgClick, accent = 'var(--color-primary
           ? <img src={`/uploads/${article.banner_image}`} alt={article.title} style={{ width: '100%', height: 'auto', display: 'block', transition: 'transform .4s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.04)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
           : <div style={{ height: 'clamp(140px, 15vw, 180px)', background: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReadOutlined style={{ fontSize: 32, color: 'var(--color-primary)' }} /></div>
         }
-        {article.content_type_name && <span style={{ position: 'absolute', top: 10, left: 10, background: accent, color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 20, letterSpacing: .6, textTransform: 'uppercase' }}>{article.content_type_name}</span>}
+        {article.content_type_name && <span style={{ position: 'absolute', top: 10, left: 10, zIndex: 2, display: 'inline-flex', alignItems: 'center', lineHeight: 1.2, background: accent, color: '#fff', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 20, letterSpacing: .6, textTransform: 'uppercase' }}>{article.content_type_name}</span>}
         {article.video_file && <span style={{ position: 'absolute', top: 10, right: 10, background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 20, letterSpacing: .6, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4 }}><PlayCircleOutlined /> Video</span>}
       </div>
       <div style={{ padding: 'clamp(14px, 1.2vw, 16px) clamp(14px, 1.2vw, 18px) clamp(14px, 1.2vw, 18px)', flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -3022,12 +3022,12 @@ const Home = () => {
                               }
                               <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: activeCat?.color || 'var(--color-primary)' }} />
                               {isHtmlBuilderContent(a) && (
-                                <span style={{ position: 'absolute', top: 10, right: 10, background: '#6c5ce7', color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 20, letterSpacing: .5, textTransform: 'uppercase' }}>
+                                <span style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, display: 'inline-flex', alignItems: 'center', lineHeight: 1.2, background: '#6c5ce7', color: '#fff', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 20, letterSpacing: .5, textTransform: 'uppercase' }}>
                                   Landing Page
                                 </span>
                               )}
                               {!isHtmlBuilderContent(a) && a.content_type_name && (
-                                <span style={{ position: 'absolute', top: 10, right: 10, background: activeCat?.color || 'var(--color-primary)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 20, letterSpacing: .5, textTransform: 'uppercase' }}>
+                                <span style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, display: 'inline-flex', alignItems: 'center', lineHeight: 1.2, background: activeCat?.color || 'var(--color-primary)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 20, letterSpacing: .5, textTransform: 'uppercase' }}>
                                   {a.content_type_name}
                                 </span>
                               )}
