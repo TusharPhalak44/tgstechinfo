@@ -58,6 +58,7 @@ const CONTENT_TYPE_CONFIG = {
   'case-study': { label: 'Case Studies', color: '#D946EF', icon: <StarOutlined /> },
   report: { label: 'Reports', color: '#84CC16', icon: <FileTextOutlined /> },
   guide: { label: 'Guides', color: '#F97316', icon: <CompassOutlined /> },
+  'landing-page': { label: 'Landing Pages', color: '#0EA5E9', icon: <FileTextOutlined /> },
 };
 
 const normalizeContentType = (item) => {
@@ -68,6 +69,7 @@ const normalizeContentType = (item) => {
   if (normalized === 'case-study' || normalized === 'casestudy') return 'case-study';
   if (normalized === 'white-paper' || normalized === 'whitepaper') return 'whitepaper';
   if (normalized === 'e-book' || normalized === 'ebook') return 'ebook';
+  if (normalized === 'landing-page' || normalized === 'landingpage') return 'landing-page';
   return normalized || 'article';
 };
 
