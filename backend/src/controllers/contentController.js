@@ -85,7 +85,10 @@ exports.createContent = async (req, res) => {
                     console.error('Error processing builder_page_data:', e);
                     return null;
                 }
-            })() : null
+            })() : null,
+            submission_table_code: req.user?.role === 'admin' && req.body.submission_table_code
+                ? String(req.body.submission_table_code).trim().replace(/[^a-zA-Z0-9_]/g, '') || null
+                : null
         });
 
         // Log status value for debugging
@@ -421,6 +424,11 @@ exports.updateContent = async (req, res) => {
         if (updateData.content_type_id !== undefined) updateData.content_type_id = parseOptionalId(updateData.content_type_id);
         if (updateData.category_id !== undefined) updateData.category_id = parseOptionalId(updateData.category_id);
         if (updateData.reading_time !== undefined) updateData.reading_time = parseOptionalId(updateData.reading_time);
+        if (req.user?.role !== 'admin') {
+            delete updateData.submission_table_code;
+        } else if (updateData.submission_table_code !== undefined) {
+            updateData.submission_table_code = String(updateData.submission_table_code || '').trim().replace(/[^a-zA-Z0-9_]/g, '') || null;
+        }
 
         const bannerFile = req.files?.banner_image?.[0];
         if (bannerFile) {

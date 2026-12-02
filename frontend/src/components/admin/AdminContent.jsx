@@ -318,6 +318,7 @@ const AdminContent = () => {
   const [zipUploading, setZipUploading] = useState(false);
   const [zipTitle, setZipTitle] = useState('');
   const [zipSlug, setZipSlug] = useState('');
+  const [zipClientCode, setZipClientCode] = useState(undefined);
   const [uploadSuccessResult, setUploadSuccessResult] = useState(null);
   const [syncingFolders, setSyncingFolders] = useState(false);
 
@@ -346,6 +347,7 @@ const AdminContent = () => {
     formData.append('zip_file', zipFileList[0]);
     if (zipTitle.trim()) formData.append('title', zipTitle.trim());
     if (zipSlug.trim()) formData.append('slug', zipSlug.trim());
+    if (zipClientCode) formData.append('submission_table_code', zipClientCode);
 
     try {
       setZipUploading(true);
@@ -367,6 +369,7 @@ const AdminContent = () => {
         setZipFileList([]);
         setZipTitle('');
         setZipSlug('');
+        setZipClientCode(undefined);
         fetchContents();
       }
     } catch (err) {
@@ -1670,6 +1673,22 @@ const AdminContent = () => {
                   onChange={(e) => setZipSlug(e.target.value)}
                   style={{ borderRadius: 8 }}
                 />
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: textPrimary, marginBottom: 6 }}>
+                  Client Code <span style={{ color: textMuted, fontWeight: 400 }}>(Optional - for Form Submissions grouping)</span>
+                </label>
+                <Select
+                  placeholder="Default (Content ID)"
+                  value={zipClientCode}
+                  onChange={(val) => setZipClientCode(val)}
+                  allowClear
+                  style={{ width: '100%' }}
+                >
+                  <Option value="1050">1050</Option>
+                  <Option value="1010">1010</Option>
+                </Select>
               </div>
 
               {/* URL Preview */}

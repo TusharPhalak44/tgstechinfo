@@ -591,11 +591,22 @@ exports.uploadZipLandingPage = async (req, res) => {
             });
         }
 
-        // Ensure status is published and visible
-        await pool.query(
-            `UPDATE contents SET status = 'published', is_visible_on_site = 1 WHERE id = ?`,
-            [contentRecord.id]
-        ).catch(() => {});
+        // Ensure status is published and visible (and save optional client code)
+        const cleanSubmissionCode = req.body.submission_table_code
+            ? String(req.body.submission_table_code).trim().replace(/[^a-zA-Z0-9_]/g, '') || null
+            : null;
+        if (cleanSubmissionCode) {
+            await pool.query(
+                `UPDATE contents SET status = 'published', is_visible_on_site = 1, submission_table_code = ? WHERE id = ?`,
+                [cleanSubmissionCode, contentRecord.id]
+            ).catch(() => {});
+            contentRecord.submission_table_code = cleanSubmissionCode;
+        } else {
+            await pool.query(
+                `UPDATE contents SET status = 'published', is_visible_on_site = 1 WHERE id = ?`,
+                [contentRecord.id]
+            ).catch(() => {});
+        }
         contentRecord.status = 'published';
         contentRecord.is_visible_on_site = 1;
 

@@ -282,7 +282,7 @@ class Content {
             scheduled_publish_date, schedule_type, webinar_date, hosted_by, platform, webinar_type = 'live', join_link, status = 'draft',
             email_subject, email_template, case_study_headline, case_study_summary,
             is_visible_on_site = true,
-            published_date, created_at
+            published_date, created_at, submission_table_code
         } = contentData;
 
         // ── Auto-process HTML builder content ────────────────────────────────
@@ -393,7 +393,7 @@ class Content {
             'scheduled_publish_date', 'schedule_type', 'webinar_date', 'hosted_by', 'platform', 'webinar_type', 'join_link',
             'reading_time', 'status', 'is_visible_on_site',
             'email_subject', 'email_template', 'case_study_headline', 'case_study_summary',
-            'published_date', 'created_at'
+            'published_date', 'created_at', 'submission_table_code'
         ];
 
         const rawValues = [
@@ -433,7 +433,8 @@ class Content {
             case_study_headline || null,
             case_study_summary || null,
             published_date || (status === 'published' ? (scheduled_publish_date || new Date()) : null),
-            created_at || (status === 'published' && scheduled_publish_date ? scheduled_publish_date : (published_date || new Date()))
+            created_at || (status === 'published' && scheduled_publish_date ? scheduled_publish_date : (published_date || new Date())),
+            submission_table_code ? (String(submission_table_code).trim().replace(/[^a-zA-Z0-9_]/g, '') || null) : null
         ];
 
         const insertValues = rawValues.map((v, i) => scalarize(v, insertColumns[i] === 'content'));
@@ -767,7 +768,7 @@ class Content {
             'status', 'category_id', 'content_type_id', 'webhook_url', 'redirect_url',
             'webhook_field_mapping', 'builder_layout', 'builder_content_elements', 'builder_page_data',
             'is_visible_on_site', 'email_subject', 'email_template', 'case_study_headline', 'case_study_summary',
-            'published_date', 'created_at'
+            'published_date', 'created_at', 'submission_table_code'
         ];
 
         const intFields = ['user_id', 'content_type_id', 'category_id', 'reading_time'];

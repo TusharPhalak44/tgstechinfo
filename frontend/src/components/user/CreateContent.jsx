@@ -11,7 +11,7 @@ import {
   BookOutlined, QuestionCircleOutlined, FileTextOutlined, PlayCircleOutlined, LinkOutlined, VideoCameraOutlined,
   GlobalOutlined
 } from '@ant-design/icons';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import moment from 'moment';
 import TipTapEditor from '../common/TipTapEditor';
@@ -69,9 +69,11 @@ const CreateContent = () => {
   const isEditMode = !!id;
   const [form] = Form.useForm();
   const navigate = useNavigate();
+  const location = useLocation();
   const { darkMode } = useTheme();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isAdminPanel = isAdmin && !location.pathname.startsWith('/user-dashboard');
   const dragItem = useRef(null);
   const dragOver = useRef(null);
   const layoutDragItem = useRef(null);
@@ -183,6 +185,7 @@ const CreateContent = () => {
       form.setFieldsValue({
         content_type_id: data.content_type_id,
         category_id: data.category_id,
+        submission_table_code: data.submission_table_code || undefined,
         title: data.title,
         short_description: data.short_description,
         case_study_headline: data.case_study_headline || '',
@@ -602,6 +605,9 @@ const CreateContent = () => {
         formData.append(key, values[key]);
       }
     });
+    if (showClientCodeSelector) {
+      formData.set('submission_table_code', values.submission_table_code || '');
+    }
     if (values.webhook_url && typeof values.webhook_url === 'string' && values.webhook_url.trim()) {
       formData.set('webhook_url', values.webhook_url.trim());
     }
@@ -1044,8 +1050,29 @@ const CreateContent = () => {
   const showLandingFields = LANDING_TYPES.includes(selectedTypeName.toLowerCase());
   const isCaseStudy = ['case study', 'case-study'].includes(selectedTypeName.toLowerCase());
   const isLandingPageType = ['landing page', 'landing-page'].includes(selectedTypeName.toLowerCase());
+  const isWhitepaperType = ['whitepaper', 'white-paper', 'white paper'].includes(selectedTypeName.toLowerCase());
+  const showClientCodeSelector = isAdminPanel && (isLandingPageType || isWhitepaperType);
   const isWebinarType = ['webinar'].includes(selectedTypeName.toLowerCase());
   const isEventType = ['event', 'events'].includes(selectedTypeName.toLowerCase());
+
+  const renderClientCodeField = () => {
+    if (!showClientCodeSelector) return null;
+    return (
+      <div style={{ marginTop: 16 }}>
+        <Form.Item
+          name="submission_table_code"
+          label="Client Code (Form Submissions Grouping)"
+          tooltip="Optional. Select 1050 or 1010 to group form submissions under that Client Code in Admin Panel."
+          style={{ marginBottom: 0, maxWidth: 360 }}
+        >
+          <Select placeholder="Default (Content ID)" size="large" allowClear>
+            <Option value="1050">1050</Option>
+            <Option value="1010">1010</Option>
+          </Select>
+        </Form.Item>
+      </div>
+    );
+  };
 
   // Auto-switch to HTML Builder tab when Landing Page type is selected (new content only)
   useEffect(() => {
@@ -2041,6 +2068,7 @@ const CreateContent = () => {
                             </Select>
                           </Form.Item>
                         </div>
+                        {renderClientCodeField()}
                         {duplicateWarning && duplicateWarning.found && duplicateWarning.isExact && (
                           <div style={{
                             // background: '#FFF7ED',
@@ -2335,6 +2363,7 @@ const CreateContent = () => {
                           </Select>
                         </Form.Item>
                       </div>
+                      {renderClientCodeField()}
                       {duplicateWarning && duplicateWarning.found && (
                         <div style={{
                           background: '#FFF7ED',
@@ -2565,6 +2594,7 @@ const CreateContent = () => {
                           </Select>
                         </Form.Item>
                       </div>
+                      {renderClientCodeField()}
                     </div>
 
                     {/* Title & Description */}
