@@ -637,6 +637,8 @@ function AppContent() {
                   <Route path="whitepaper/:id" element={<ContentDetail />} />
                   <Route path="report/:id" element={<ContentDetail />} />
                   <Route path="case-study/:id" element={<ContentDetail />} />
+                  <Route path="landing-page/:id" element={<ContentDetail />} />
+                  <Route path="guide/:id" element={<ContentDetail />} />
 
                   <Route path="pending-review" element={<ContentReview />} />
 
