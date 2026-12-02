@@ -55,16 +55,22 @@ const NewsletterSubscribeForm = ({ darkMode = false }) => {
       );
       setEmail('');
     } catch (error) {
-      const isAlreadySub = error.response?.status === 409 || error.response?.status === 400 || error.response?.data?.alreadySubscribed;
+      const errMsg = error.response?.data?.message;
+      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (errMsg && errMsg.toLowerCase().includes('already subscribed'));
       if (isAlreadySub) {
         showInfo(
           'Already Subscribed 📬',
-          error.response?.data?.message || 'This email address is already subscribed to our newsletter.'
+          errMsg || 'This email address is already subscribed to our newsletter.'
+        );
+      } else if (error.response?.status === 400) {
+        showError(
+          'Invalid Email Address',
+          errMsg || 'Please enter a valid business email address.'
         );
       } else {
         showError(
           'Subscription Notice',
-          error.response?.data?.message || 'Failed to complete subscription. Please try again.'
+          errMsg || 'Failed to complete subscription. Please try again.'
         );
       }
     } finally {

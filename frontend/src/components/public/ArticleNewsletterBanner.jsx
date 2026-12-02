@@ -57,6 +57,8 @@ const ArticleNewsletterBanner = ({ darkMode = false, contentTitle = '', content 
         showInfo('Already Subscribed 📬', msg);
         setSubscribed(true);
         setSubscribedEmail(trimmed);
+      } else if (err.response?.status === 400) {
+        showError('Invalid Email Address', msg);
       } else {
         showError('Subscription Notice', msg);
       }

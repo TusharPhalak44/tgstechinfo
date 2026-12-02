@@ -585,12 +585,15 @@ const ArticleDetail = () => {
       );
       setNewsletterEmail('');
     } catch (error) {
-      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed;
+      const errMsg = error.response?.data?.message;
+      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (errMsg && errMsg.toLowerCase().includes('already subscribed'));
       const msg = isAlreadySub
-        ? (error.response?.data?.message || 'This email has been already subscribed')
-        : (error.response?.data?.message || 'Failed to subscribe. Please try again.');
+        ? (errMsg || 'This email has been already subscribed')
+        : (errMsg || 'Failed to subscribe. Please try again.');
       if (isAlreadySub) {
         showInfo('Already Subscribed 📬', msg);
+      } else if (error.response?.status === 400) {
+        showError('Invalid Email Address', msg);
       } else {
         showError('Subscription Notice', msg);
       }

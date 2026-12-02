@@ -1404,17 +1404,18 @@ const CategoryList = () => {
                   }
                   try {
                     // Determine if this is a topic page (technology/industry) or general listing page
-                    const matchedCat = categoriesTree.find(c => c.slug === slug || String(c.id) === String(selectedCategory));
+                    const effectiveSlug = activeCategorySlug || paramSlug || '';
+                    const matchedCat = matchedCategory || categoriesTree.find(c => (c.slug || '').toLowerCase() === effectiveSlug.toLowerCase() || String(c.id) === String(selectedCategory));
                     let subSource = 'articles';
                     let interestType = 'general';
                     let interestValue = 'all';
 
                     if (isCategoryPage || matchedCat) {
                       interestType = matchedCat?.type || 'technology';
-                      interestValue = matchedCat?.slug || slug || 'all';
+                      interestValue = matchedCat?.slug || effectiveSlug || 'all';
                       subSource = interestType === 'industry' ? 'industry_page' : 'technology_page';
-                    } else if (slug) {
-                      subSource = slug.replace(/-/g, '_');
+                    } else if (activeContentType || paramContentType || effectiveSlug) {
+                      subSource = String(activeContentType || paramContentType || effectiveSlug).replace(/-/g, '_');
                     }
 
                     const res = await axios.post('/api/public/newsletter', {
@@ -1438,16 +1439,22 @@ const CategoryList = () => {
                     );
                     e.target.email.value = '';
                   } catch (error) {
-                    const isAlreadySub = error.response?.status === 409 || error.response?.status === 400 || error.response?.data?.alreadySubscribed;
+                    const errMsg = error.response?.data?.message;
+                    const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (errMsg && errMsg.toLowerCase().includes('already subscribed'));
                     if (isAlreadySub) {
                       showInfo(
                         'Already Subscribed 📬',
-                        error.response?.data?.message || 'This email address is already subscribed to our newsletter.'
+                        errMsg || 'This email address is already subscribed to our newsletter.'
+                      );
+                    } else if (error.response?.status === 400) {
+                      showError(
+                        'Invalid Email Address',
+                        errMsg || 'Please enter a valid business email address.'
                       );
                     } else {
                       showError(
                         'Subscription Notice',
-                        error.response?.data?.message || 'Failed to complete subscription. Please try again.'
+                        errMsg || 'Failed to complete subscription. Please try again.'
                       );
                     }
                   }

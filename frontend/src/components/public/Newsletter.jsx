@@ -37,16 +37,22 @@ const Newsletter = () => {
       form.resetFields();
     } catch (error) {
       console.error('Newsletter subscription error:', error);
-      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (error.response?.data?.message && error.response.data.message.toLowerCase().includes('already subscribed'));
+      const errMsg = error.response?.data?.message;
+      const isAlreadySub = error.response?.status === 409 || error.response?.data?.alreadySubscribed || (errMsg && errMsg.toLowerCase().includes('already subscribed'));
       if (isAlreadySub) {
         showInfo(
           'Already Subscribed 📬',
-          error.response?.data?.message || 'This email address is already subscribed to our newsletter updates.'
+          errMsg || 'This email address is already subscribed to our newsletter updates.'
+        );
+      } else if (error.response?.status === 400) {
+        showError(
+          'Invalid Email Address',
+          errMsg || 'Please enter a valid business email address.'
         );
       } else {
         showError(
           'Subscription Notice',
-          error.response?.data?.message || 'Failed to complete subscription. Please verify your email and try again.'
+          errMsg || 'Failed to complete subscription. Please verify your email and try again.'
         );
       }
     } finally {
