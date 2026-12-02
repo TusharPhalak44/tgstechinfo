@@ -470,14 +470,16 @@ exports.submitLandingPage = async (req, res) => {
         const normalizedSubmittedEmail = String(submittedEmail || '').toLowerCase().trim();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        // ── Exemption check: Whitepaper, Webinar, and Event forms allow unlimited submissions ──────
+        // ── Exemption check: Whitepaper, Webinar, Event, and Landing Page forms allow unlimited submissions ──────
         const exemptKeywords = [
             'whitepaper', 'white-paper', 'white_paper',
             'webinar',
             'event', 'events',
             'guide', 'comparison guide', 'comparison-guide',
             'ebook', 'e-book',
-            'asset', 'download'
+            'asset', 'download',
+            'landing page', 'landing-page', 'landing_page',
+            'consultation', 'appointment', 'advisor', 'faststart'
         ];
 
         const typeCandidates = [
@@ -509,8 +511,38 @@ exports.submitLandingPage = async (req, res) => {
             return exemptKeywords.some(kw => lower.includes(kw));
         });
 
+        const isLandingOrWhitepaper = Boolean(fileLandingSlug) || typeCandidates.some(candidate => {
+            if (!candidate || typeof candidate !== 'string') return false;
+            const lower = candidate.toLowerCase();
+            return ['whitepaper', 'white-paper', 'white_paper', 'landing page', 'landing-page', 'landing_page', 'consultation', 'appointment', 'advisor', 'faststart'].some(kw => lower.includes(kw));
+        });
+
         if (isExemptFromDuplicateCheck) {
-            console.log(`[submitLandingPage] Exempt content type detected (whitepaper/webinar/event). Multiple submissions allowed for email: '${normalizedSubmittedEmail}'`);
+            console.log(`[submitLandingPage] Exempt content type detected (whitepaper/webinar/event/landing page). Multiple email submissions allowed for: '${normalizedSubmittedEmail}'`);
+        }
+
+        // ── Business Email Validation (for Landing Pages & Whitepapers) ──────────
+        const PERSONAL_EMAIL_DOMAINS = new Set([
+            'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',
+            'aol.com', 'icloud.com', 'mail.com', 'zoho.com', 'protonmail.com',
+            'proton.me', 'live.com', 'msn.com', 'ymail.com', 'rediffmail.com', 'gmx.com'
+        ]);
+        if (normalizedSubmittedEmail && isLandingOrWhitepaper) {
+            if (!emailRegex.test(normalizedSubmittedEmail)) {
+                return res.status(400).json({
+                    success: false,
+                    invalid_business_email: true,
+                    message: 'Please enter a valid business email address.'
+                });
+            }
+            const emailDomain = normalizedSubmittedEmail.split('@')[1]?.toLowerCase() || '';
+            if (PERSONAL_EMAIL_DOMAINS.has(emailDomain)) {
+                return res.status(400).json({
+                    success: false,
+                    invalid_business_email: true,
+                    message: `Please enter a valid business email address (e.g. name@company.com). Personal email providers like ${emailDomain} are not accepted.`
+                });
+            }
         }
 
         // ── Check if this email has already subscribed / submitted FIRST ───────────────
@@ -610,7 +642,7 @@ exports.submitLandingPage = async (req, res) => {
             extraData?.campaign_name
         ].some(val => typeof val === 'string' && /appointment|consultation|faststart|advisor/i.test(val));
 
-        if (normalizedSubmittedCompany && (!isExemptFromDuplicateCheck || isConsultationLandingPage) && normalizedContentId) {
+        if (normalizedSubmittedCompany && (!isExemptFromDuplicateCheck || isConsultationLandingPage || isLandingOrWhitepaper) && normalizedContentId) {
             let duplicateCompany = false;
 
             const existingCompany = await LandingPage.findByCompanyAndContent(normalizedSubmittedCompany, normalizedContentId);
