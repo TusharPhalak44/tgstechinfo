@@ -39,7 +39,7 @@ function getEmailFooter(frontendUrl, unsubscribeUrl, preferencesUrl, isContentAl
     return `
     <div style="background-color: #f1f5f9; padding: 24px 28px; text-align: center; border-top: 1px solid ${BRAND.cardBorder}; font-size: 12px; color: ${BRAND.slateLight}; line-height: 1.6;">
         <p style="margin: 0 0 10px 0; font-weight: 600; color: ${BRAND.slateDark};">
-            TGS Tech Info — Enterprise Technology Journalism & B2B Publishing
+            TGS Tech Info - Enterprise Technology Journalism & B2B Publishing
         </p>
         <p style="margin: 0 0 12px 0;">
             You are receiving this email because you subscribed to our tech intelligence dispatches on 
@@ -97,23 +97,23 @@ function renderGeneralWelcomeEmail({ name, frontendUrl, unsubscribeUrl, preferen
                 <table style="width: 100%; border-collapse: collapse; font-size: 13.5px; color: ${BRAND.slateDark};">
                     <tr>
                         <td style="padding: 6px 0; width: 28px; vertical-align: top;">📰</td>
-                        <td style="padding: 6px 0;"><strong>Technology News & Developments</strong> — Real-time industry moves and enterprise updates.</td>
+                        <td style="padding: 6px 0;"><strong>Technology News & Developments</strong> - Real-time industry moves and enterprise updates.</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; vertical-align: top;">📊</td>
-                        <td style="padding: 6px 0;"><strong>Whitepapers & Research Reports</strong> — Data-backed technical research and architectural guides.</td>
+                        <td style="padding: 6px 0;"><strong>Whitepapers & Research Reports</strong> - Data-backed technical research and architectural guides.</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; vertical-align: top;">🎙️</td>
-                        <td style="padding: 6px 0;"><strong>Executive Interviews</strong> — Conversations with C-Suite leaders, founders, and architects.</td>
+                        <td style="padding: 6px 0;"><strong>Executive Interviews</strong> - Conversations with C-Suite leaders, founders, and architects.</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; vertical-align: top;">💼</td>
-                        <td style="padding: 6px 0;"><strong>Real-World Case Studies</strong> — Proven digital transformation frameworks and enterprise ROI breakdowns.</td>
+                        <td style="padding: 6px 0;"><strong>Real-World Case Studies</strong> - Proven digital transformation frameworks and enterprise ROI breakdowns.</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; vertical-align: top;">🎥</td>
-                        <td style="padding: 6px 0;"><strong>Webinars & Tech Events</strong> — Priority access to upcoming expert roundtable webinars.</td>
+                        <td style="padding: 6px 0;"><strong>Webinars & Tech Events</strong> - Priority access to upcoming expert roundtable webinars.</td>
                     </tr>
                 </table>
             </div>
@@ -222,7 +222,7 @@ function renderContentSpecificWelcomeEmail({ name, contentTitle, contentType, ca
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thanks for Subscribing — ${safeCategory} Insights</title>
+    <title>Thanks for Subscribing - ${safeCategory} Insights</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: ${BRAND.slateDark};">
     <div style="max-width: 620px; margin: 30px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 1px solid ${BRAND.cardBorder};">
@@ -347,7 +347,7 @@ function renderContentNotificationEmail({
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${safeTitle} — TGS Tech Info</title>
+    <title>${safeTitle} - TGS Tech Info</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: ${BRAND.slateDark};">
     <div style="max-width: 620px; margin: 30px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: 1px solid ${BRAND.cardBorder};">
