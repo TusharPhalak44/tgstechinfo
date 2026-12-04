@@ -866,15 +866,40 @@ const Navbar = () => {
     } catch { }
   };
 
-  const handleSearch = () => {
-    if (searchQuery.trim().length >= 2) {
-      navigate(`/search?${new URLSearchParams({ q: searchQuery.trim() }).toString()}`);
-      setShowLiveDropdown(false);
-      setSearchVisible(false);
-      setMobileSearchOpen(false);
-      setMobileOpen(false);
-      setSearchQuery('');
+  const handleSearch = async () => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+
+    const findMatchingAuthor = (authorsList) => {
+      if (!Array.isArray(authorsList) || authorsList.length === 0) return null;
+      const lowerQ = q.toLowerCase();
+      return authorsList.find((a) => {
+        const fullName = `${a.first_name || ''} ${a.last_name || ''}`.trim().toLowerCase();
+        return fullName === lowerQ;
+      }) || null;
+    };
+
+    let matchedAuthor = findMatchingAuthor(liveAuthors);
+    if (!matchedAuthor && liveAuthors.length === 0) {
+      try {
+        const { data } = await axios.get('/api/public/search', {
+          params: { q, limit: 6, include_authors: 1 }
+        });
+        matchedAuthor = findMatchingAuthor(data?.authors);
+      } catch (_) {}
     }
+
+    if (matchedAuthor) {
+      navigate(`/author/${getAuthorSlug(matchedAuthor)}`);
+    } else {
+      navigate(`/search?${new URLSearchParams({ q }).toString()}`);
+    }
+
+    setShowLiveDropdown(false);
+    setSearchVisible(false);
+    setMobileSearchOpen(false);
+    setMobileOpen(false);
+    setSearchQuery('');
   };
 
   const handleSelectResult = (item) => {
