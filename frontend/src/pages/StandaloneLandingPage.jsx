@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Helmet } from 'react-helmet-async';
@@ -19,6 +19,8 @@ const StandaloneLandingPage = () => {
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const htmlContainerRef = useRef(null);
+  const executedScriptKeyRef = useRef(null);
 
   useEngagementTracking({
     contentId: content?.id,
@@ -555,6 +557,59 @@ const StandaloneLandingPage = () => {
     };
   }, [content]);
 
+  // Pre-process raw HTML to replace target placeholder endpoints in form elements too
+  const rawHtml = (content?.content || '')
+    .replace(/https:\/\/your-api-url\.com\/api\/leads/g, '/api/public/landing-page')
+    .replace(/\/api\/users/g, '/api/public/landing-page');
+
+  // Execute inline/external <script> tags inside HTML Builder landing pages (dangerouslySetInnerHTML skips them)
+  useEffect(() => {
+    if (!content?.id || content?.builder_page_data || !htmlContainerRef.current) return;
+    const execKey = `${content.id}:${rawHtml.length}`;
+    if (executedScriptKeyRef.current === execKey) return;
+    executedScriptKeyRef.current = execKey;
+
+    const container = htmlContainerRef.current;
+    const scripts = Array.from(container.querySelectorAll('script'));
+    scripts.forEach((oldScript) => {
+      try {
+        const newScript = document.createElement('script');
+        Array.from(oldScript.attributes).forEach((attr) => {
+          newScript.setAttribute(attr.name, attr.value);
+        });
+        if (!oldScript.src) {
+          newScript.textContent = oldScript.textContent;
+        }
+        oldScript.parentNode?.replaceChild(newScript, oldScript);
+      } catch (e) {
+        console.warn('Landing page script execution warning:', e);
+      }
+    });
+
+    // In a React SPA, DOMContentLoaded has already fired; trigger it for scripts that wait on it
+    if (scripts.length > 0 && document.readyState !== 'loading') {
+      try {
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+      } catch (_) {}
+    }
+
+    // Safety fallback: ensure scroll-reveal elements stuck at opacity: 0 become visible
+    const fallbackTimer = setTimeout(() => {
+      if (!htmlContainerRef.current) return;
+      const allEls = htmlContainerRef.current.querySelectorAll('section, section *');
+      allEls.forEach((el) => {
+        if (window.getComputedStyle(el).opacity === '0') {
+          el.style.opacity = '1';
+          if (window.getComputedStyle(el).visibility === 'hidden') {
+            el.style.visibility = 'visible';
+          }
+        }
+      });
+    }, 900);
+
+    return () => clearTimeout(fallbackTimer);
+  }, [content?.id, content?.builder_page_data, rawHtml]);
+
   if (loading) {
     return (
       <div style={{
@@ -591,11 +646,6 @@ const StandaloneLandingPage = () => {
       </div>
     );
   }
-
-  // Pre-process raw HTML to replace target placeholder endpoints in form elements too
-  const rawHtml = (content.content || '')
-    .replace(/https:\/\/your-api-url\.com\/api\/leads/g, '/api/public/landing-page')
-    .replace(/\/api\/users/g, '/api/public/landing-page');
 
   console.log('🎨 Rendering content:', {
     hasBuilderPageData: !!content?.builder_page_data,
@@ -647,6 +697,7 @@ const StandaloneLandingPage = () => {
         background: darkMode ? '#0f172a' : '#fff'
       }}>
         <div
+          ref={htmlContainerRef}
           dangerouslySetInnerHTML={{ __html: rawHtml }}
           style={{
             width: '100%',
