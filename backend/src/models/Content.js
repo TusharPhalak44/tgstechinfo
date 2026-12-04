@@ -917,12 +917,19 @@ class Content {
                     await pool.query('DELETE FROM events WHERE slug = ? OR title = ?', [item.slug, item.title]);
                     console.log('✓ Cascade deleted event from events table for content id:', id);
                 }
-                // If it has a physical file landing page folder on disk, delete it so auto-sync does not recreate it on reload
+                // If it has a physical file landing page folder on disk, delete it (case-insensitive for Linux) so auto-sync does not recreate it on reload
                 if (item.slug) {
-                    const landingDir = path.resolve(process.env.LANDING_PAGES_DIR || path.join(__dirname, '../../landing-pages'), item.slug);
-                    if (fs.existsSync(landingDir)) {
-                        fs.rmSync(landingDir, { recursive: true, force: true });
-                        console.log('✓ Cascade deleted physical landing page folder on disk:', landingDir);
+                    const landingRoot = path.resolve(process.env.LANDING_PAGES_DIR || path.join(__dirname, '../../landing-pages'));
+                    if (fs.existsSync(landingRoot)) {
+                        const targetLower = String(item.slug).trim().toLowerCase();
+                        const entries = fs.readdirSync(landingRoot, { withFileTypes: true });
+                        for (const entry of entries) {
+                            if (entry.isDirectory() && entry.name.toLowerCase() === targetLower) {
+                                const landingDir = path.join(landingRoot, entry.name);
+                                fs.rmSync(landingDir, { recursive: true, force: true });
+                                console.log('✓ Cascade deleted physical landing page folder on disk:', landingDir);
+                            }
+                        }
                     }
                 }
             }

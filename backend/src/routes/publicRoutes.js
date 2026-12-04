@@ -6,7 +6,7 @@ const contentController = require('../controllers/contentController');
 const { authenticate } = require('../middleware/auth');
 const {
     strictLimiter,
-    passwordResetLimiter,
+    dataRequestLimiter,
     apiLimiter
 } = require('../middleware/rateLimiter');
 
@@ -49,8 +49,8 @@ router.get('/newsletter/preferences', publicController.getNewsletterPreferences)
 router.post('/newsletter/preferences', publicController.updateNewsletterPreferences);
 
 // Data requests (DSAR + Do Not Sell)
-router.post('/data-request/dsar', passwordResetLimiter, publicController.submitDataRequest);
-router.post('/data-request/do-not-sell', passwordResetLimiter, publicController.submitDoNotSell);
+router.post('/data-request/dsar', dataRequestLimiter, publicController.submitDataRequest);
+router.post('/data-request/do-not-sell', dataRequestLimiter, publicController.submitDoNotSell);
 
 // Contact form — 10 per hour per IP
 router.post('/contact', strictLimiter, publicController.submitContact);

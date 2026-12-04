@@ -80,24 +80,31 @@ export const AuthProvider = ({ children }) => {
 
   const fetchUser = async () => {
     try {
-      const response = await api.get('/api/auth/profile');
-      setUser(response.data.user);
-    } catch (error) {
-      if (error.response?.status === 401) {
+      const response = await api.get('/api/auth/session');
+      if (response.data?.authenticated && response.data?.user) {
+        setUser(response.data.user);
+        return;
+      }
+
+      if (response.data?.canRefresh) {
         try {
           const { data } = await api.post('/api/auth/refresh');
           setCsrfToken(data.csrfToken);
-          const response = await api.get('/api/auth/profile');
-          setUser(response.data.user);
+          const profileRes = await api.get('/api/auth/profile');
+          setUser(profileRes.data.user);
           return;
         } catch {
           setUser(null);
           setCsrfToken(null);
+          return;
         }
-      } else {
-        console.error('Fetch user error:', error);
-        setUser(null);
       }
+
+      setUser(null);
+      setCsrfToken(null);
+    } catch (error) {
+      console.error('Fetch user error:', error);
+      setUser(null);
     } finally {
       setLoading(false);
     }

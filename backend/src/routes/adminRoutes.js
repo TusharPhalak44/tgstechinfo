@@ -130,7 +130,11 @@ router.get('/categories', hasPermission('content.read'), async (req, res) => {
 
 router.post('/categories', hasPermission('content.create'), async (req, res) => {
     try {
-        const category = await Category.create(req.body);
+        const cleanSlug = Category.sanitizeSlug(req.body.slug, req.body.name);
+        if (!cleanSlug) {
+            return res.status(400).json({ message: 'Valid category slug is required (lowercase letters, numbers, and hyphens only)' });
+        }
+        const category = await Category.create({ ...req.body, slug: cleanSlug });
         try {
             const SitemapService = require('../services/sitemapService');
             SitemapService.notifyContentChanged();
@@ -144,7 +148,11 @@ router.post('/categories', hasPermission('content.create'), async (req, res) => 
 
 router.put('/categories/:id', hasPermission('content.update'), async (req, res) => {
     try {
-        const category = await Category.update(req.params.id, req.body);
+        const cleanSlug = Category.sanitizeSlug(req.body.slug, req.body.name);
+        if (!cleanSlug) {
+            return res.status(400).json({ message: 'Valid category slug is required (lowercase letters, numbers, and hyphens only)' });
+        }
+        const category = await Category.update(req.params.id, { ...req.body, slug: cleanSlug });
         try {
             const SitemapService = require('../services/sitemapService');
             SitemapService.notifyContentChanged();

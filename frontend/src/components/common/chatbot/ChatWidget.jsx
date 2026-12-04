@@ -2,17 +2,29 @@ import React from 'react';
 import { Button, Badge } from 'antd';
 import { MessageCircle, X } from 'lucide-react';
 import { useChat } from '../../../context/ChatContext';
+import { useCookieConsent } from '../../../context/CookieContext';
 import ChatWindow from './ChatWindow';
 
 const ChatWidget = () => {
   const { isOpen, toggleChat, isMinimized } = useChat();
+  const { showBanner } = useCookieConsent();
 
   return (
     <>
+      {showBanner && (
+        <style>{`
+          @media (max-width: 767px) {
+            .chat-widget-launcher-btn {
+              bottom: 185px !important;
+            }
+          }
+        `}</style>
+      )}
       {/* Floating Button */}
       {!isOpen && (
         <Button
           type="primary"
+          className="chat-widget-launcher-btn"
           icon={<MessageCircle size={24} />}
           onClick={toggleChat}
           style={{
@@ -57,6 +69,7 @@ const ChatWidget = () => {
       {isMinimized && (
         <Button
           type="primary"
+          className="chat-widget-launcher-btn"
           icon={<MessageCircle size={20} />}
           onClick={toggleChat}
           style={{

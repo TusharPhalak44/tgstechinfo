@@ -39,6 +39,17 @@ exports.passwordResetLimiter = rateLimit({
     legacyHeaders: false
 });
 
+// Dedicated rate limiter for privacy data requests (DSAR / Do Not Sell)
+exports.dataRequestLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 10, // 10 privacy requests per hour per IP
+    message: {
+        message: 'Too many data request attempts. Please try again later.'
+    },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 // General API rate limiter for authenticated endpoints
 exports.apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes

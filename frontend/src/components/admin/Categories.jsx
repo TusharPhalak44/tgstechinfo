@@ -150,13 +150,24 @@ const Categories = () => {
     }
   };
 
+  const slugify = (val) =>
+    String(val || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
   const handleSubmit = async (values) => {
     try {
+      const payload = {
+        ...values,
+        slug: slugify(values.slug || values.name),
+      };
       if (editingCategory) {
-        await axios.put(`/api/admin/categories/${editingCategory.id}`, values);
+        await axios.put(`/api/admin/categories/${editingCategory.id}`, payload);
         message.success('Category updated successfully');
       } else {
-        await axios.post('/api/admin/categories', values);
+        await axios.post('/api/admin/categories', payload);
         message.success('Category created successfully');
       }
       setModalVisible(false);
@@ -552,15 +563,33 @@ const Categories = () => {
               label={<span style={{ fontWeight: 700, fontSize: '0.82rem' }}>Category Name</span>}
               rules={[{ required: true, message: 'Please enter category name' }]}
             >
-              <Input placeholder="e.g. Artificial Intelligence" style={{ borderRadius: 8, height: 40 }} />
+              <Input
+                placeholder="e.g. Artificial Intelligence"
+                style={{ borderRadius: 8, height: 40 }}
+                onChange={(e) => {
+                  if (!editingCategory) {
+                    form.setFieldValue('slug', slugify(e.target.value));
+                  }
+                }}
+              />
             </Form.Item>
 
             <Form.Item
               name="slug"
               label={<span style={{ fontWeight: 700, fontSize: '0.82rem' }}>Slug (URL Path)</span>}
-              rules={[{ required: true, message: 'Please enter slug' }]}
+              rules={[
+                { required: true, message: 'Please enter slug' },
+                {
+                  pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                  message: 'Use lowercase letters, numbers, and hyphens only (no spaces or symbols)',
+                },
+              ]}
             >
-              <Input placeholder="e.g. artificial-intelligence" style={{ borderRadius: 8, height: 40 }} />
+              <Input
+                placeholder="e.g. artificial-intelligence"
+                style={{ borderRadius: 8, height: 40 }}
+                onBlur={(e) => form.setFieldValue('slug', slugify(e.target.value))}
+              />
             </Form.Item>
 
             <Form.Item

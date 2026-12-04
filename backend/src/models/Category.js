@@ -1,6 +1,13 @@
 const { pool } = require('../config/database');
 
 class Category {
+    static sanitizeSlug(rawSlug, fallbackName = '') {
+        const source = String(rawSlug || fallbackName || '').trim().toLowerCase();
+        return source
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
     static async findAll(filters = {}) {
         let query = `
             SELECT c.id, c.name, c.slug, c.type, c.parent_id, 
@@ -58,22 +65,24 @@ class Category {
 
     static async create(categoryData) {
         const { name, slug, type, parent_id } = categoryData;
+        const cleanSlug = Category.sanitizeSlug(slug, name);
         const query = `
             INSERT INTO categories (name, slug, type, parent_id)
             VALUES (?, ?, ?, ?)
         `;
-        const [result] = await pool.query(query, [name, slug, type || null, parent_id || null]);
+        const [result] = await pool.query(query, [name, cleanSlug, type || null, parent_id || null]);
         return await Category.findById(result.insertId);
     }
 
     static async update(id, categoryData) {
         const { name, slug, type, parent_id } = categoryData;
+        const cleanSlug = Category.sanitizeSlug(slug, name);
         const query = `
             UPDATE categories 
             SET name = ?, slug = ?, type = ?, parent_id = ?
             WHERE id = ?
         `;
-        await pool.query(query, [name, slug, type || null, parent_id || null, id]);
+        await pool.query(query, [name, cleanSlug, type || null, parent_id || null, id]);
         return await Category.findById(id);
     }
 

@@ -25,6 +25,7 @@ import PrivateRoute from './components/common/PrivateRoute';
 
 import AdminRoute from './components/common/AdminRoute';
 
+import { applyRouteMeta } from './utils/routeMeta';
 import ErrorBoundary from './components/common/ErrorBoundary';
 
 import DashboardLayout from './components/admin/DashboardLayout';
@@ -348,39 +349,27 @@ function AppContent() {
 
 
 
-  // Load SEO settings and set document title
+  const [siteSeo, setSiteSeo] = useState(null);
 
+  // Load SEO settings and apply route-specific title + meta description
   useEffect(() => {
-
     const loadSeoSettings = async () => {
-
       try {
-
         const response = await axios.get('/api/seo/settings');
-
-        const seoSettings = response.data;
-
-        if (seoSettings && seoSettings.siteTitle) {
-
-          document.title = seoSettings.siteTitle;
-
+        if (response.data) {
+          setSiteSeo(response.data);
         }
-
       } catch (error) {
-
         console.error('Failed to load SEO settings:', error);
-
-        // Set default title if API fails
-
-        document.title = 'TgsTechInfo - Technology Solutions';
-
       }
-
     };
 
     loadSeoSettings();
-
   }, []);
+
+  useEffect(() => {
+    applyRouteMeta(location.pathname, location.search, siteSeo);
+  }, [location.pathname, location.search, siteSeo]);
 
   // Track Google Analytics pageviews on SPA route changes
   useEffect(() => {
@@ -786,7 +775,7 @@ function AppContent() {
 
                 } />
 
-                <Route path="/:type-preview/:id" element={
+                <Route path="/preview/:type/:id" element={
 
                   <PrivateRoute>
 

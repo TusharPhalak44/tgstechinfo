@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const User = require('../models/User');
 const UserSession = require('../models/UserSession');
 const LoginHistory = require('../models/LoginHistory');
-const { hashPassword, comparePassword, generateToken, generateRefreshToken, generateCSRFToken } = require('../config/auth');
+const { hashPassword, comparePassword, generateToken, generateRefreshToken, generateCSRFToken, verifyToken } = require('../config/auth');
 const { parseUserAgent, generateSessionToken, generateRefreshToken: genRefreshToken, getClientIP } = require('../utils/deviceFingerprint');
 const { validationResult } = require('express-validator');
 const { sendEmail, sendTemplatedEmail, userRegistrationAdminTemplate } = require('../config/email');
@@ -366,6 +366,50 @@ exports.login = async (req, res) => {
     } catch (error) {
         console.error('Login error:', error);
         res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.getSessionStatus = async (req, res) => {
+    try {
+        const token = req.cookies?.accessToken || req.header('Authorization')?.replace('Bearer ', '');
+        const sessionToken = req.cookies?.sessionToken;
+        const canRefresh = Boolean(req.cookies?.refreshToken);
+
+        if (!token) {
+            return res.json({ authenticated: false, user: null, canRefresh });
+        }
+
+        if (sessionToken) {
+            const session = await UserSession.findBySessionToken(sessionToken);
+            const idleTimeoutMs = 30 * 60 * 1000;
+            const lastActivity = session ? new Date(session.last_activity || session.created_at) : null;
+            const isIdleExpired = lastActivity ? (Date.now() - lastActivity.getTime() > idleTimeoutMs) : true;
+
+            if (!session || !session.is_active || session.expires_at < new Date() || isIdleExpired) {
+                return res.json({ authenticated: false, user: null, canRefresh: false });
+            }
+        }
+
+        let decoded;
+        try {
+            decoded = verifyToken(token);
+        } catch {
+            return res.json({ authenticated: false, user: null, canRefresh });
+        }
+
+        const user = await User.findById(decoded.id);
+        if (!user || !user.is_active) {
+            return res.json({ authenticated: false, user: null, canRefresh: false });
+        }
+
+        if (sessionToken) {
+            await UserSession.updateLastActivity(sessionToken);
+        }
+
+        return res.json({ authenticated: true, user, canRefresh: false });
+    } catch (error) {
+        console.error('Get session status error:', error);
+        return res.json({ authenticated: false, user: null, canRefresh: false });
     }
 };
 

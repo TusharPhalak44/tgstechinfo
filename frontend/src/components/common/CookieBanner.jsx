@@ -408,29 +408,42 @@ const CookieBanner = () => {
         role="dialog"
         aria-labelledby="cookie-banner-title"
         aria-describedby="cookie-banner-description"
+        className="cookie-banner-root"
         style={{
           position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
+          bottom: 16,
+          left: 16,
+          maxWidth: 440,
+          width: 'calc(100vw - 32px)',
+          borderRadius: 16,
           zIndex: 9999,
           background: 'linear-gradient(135deg, #0B1F4D 0%, #123A8C 50%, #0B1F4D 100%)',
-          boxShadow: '0 -8px 32px rgba(11,31,77,0.25)',
-          padding: '16px 20px',
+          boxShadow: '0 12px 36px rgba(11,31,77,0.35)',
+          border: '1px solid rgba(255,255,255,0.12)',
+          padding: '14px 16px',
         }}
       >
         <style>{`
+          .cookie-banner-content {
+            flex-direction: column !important;
+            gap: 12px !important;
+            align-items: flex-start !important;
+          }
+          .cookie-banner-icon { display: none !important; }
+          .cookie-banner-actions {
+            flex-wrap: wrap !important;
+            width: 100% !important;
+            justify-content: flex-start !important;
+          }
           @media (max-width: 767px) {
-            .cookie-banner-content {
-              flex-direction: column !important;
-              gap: 16px !important;
-              align-items: flex-start !important;
-            }
-            .cookie-banner-icon { display: none !important; }
-            .cookie-banner-actions {
-              flex-wrap: wrap !important;
-              width: 100% !important;
-              justify-content: stretch !important;
+            .cookie-banner-root {
+              bottom: 10px !important;
+              left: 10px !important;
+              right: 10px !important;
+              max-width: none !important;
+              width: auto !important;
+              border-radius: 14px !important;
+              padding: 12px 14px !important;
             }
             .cookie-banner-actions .ant-btn {
               flex: 1 !important;
@@ -438,11 +451,10 @@ const CookieBanner = () => {
             }
             .cookie-banner-links {
               flex-wrap: wrap !important;
-              gap: 12px !important;
+              gap: 10px !important;
+              margin-top: 8px !important;
+              padding-top: 8px !important;
             }
-          }
-          @media (min-width: 768px) {
-            .cookie-banner-content { padding: 4px 12px; }
           }
         `}</style>
         <div

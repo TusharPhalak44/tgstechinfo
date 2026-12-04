@@ -182,12 +182,12 @@ exports.getConsent = async (req, res) => {
         const consent = await CookieConsent.getCurrentConsent(targetUserId, session_id);
 
         if (!consent) {
-            return res.status(404).json({ message: 'No active consent found' });
+            return res.status(200).json(null);
         }
 
         // Check if consent has expired
         if (consent.expires_at && new Date(consent.expires_at) < new Date()) {
-            return res.status(404).json({ message: 'Consent has expired' });
+            return res.status(200).json(null);
         }
 
         res.json(consent);

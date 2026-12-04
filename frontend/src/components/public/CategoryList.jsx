@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Skeleton, Pagination, Tag } from 'antd';
+import { Skeleton, Pagination, Tag, Button } from 'antd';
 import { CalendarOutlined, EyeOutlined, UserOutlined, SearchOutlined, CompassOutlined, ReadOutlined, FireOutlined, PlayCircleOutlined, VideoCameraOutlined, ClockCircleOutlined, LinkOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import moment from 'moment';
@@ -783,6 +783,7 @@ const CategoryList = () => {
   const [contents, setContents] = useState([]);
   const [recentPosts, setRecentPosts] = useState([]);
   const [categoriesTree, setCategoriesTree] = useState([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -832,9 +833,31 @@ const CategoryList = () => {
 
   const isCompositePage = Boolean(activeContentType && activeCategorySlug);
   const isCategoryPage = Boolean(activeCategorySlug);
-  const matchedCategory = categoriesTree.find(
-    c => (c.slug || '').toLowerCase() === (activeCategorySlug || '').toLowerCase()
-  );
+  const findCategoryInTree = (nodes, rawSlug) => {
+    if (!rawSlug || !Array.isArray(nodes)) return null;
+    let decoded = String(rawSlug).trim().toLowerCase();
+    try { decoded = decodeURIComponent(decoded); } catch (_) {}
+    const normalized = decoded === 'healthcare' || decoded === 'healthcare-it'
+      ? 'healthtech'
+      : decoded === 'hrtech'
+        ? 'hr-tech'
+        : decoded;
+    for (const node of nodes) {
+      const nodeSlug = (node.slug || '').trim().toLowerCase();
+      if (nodeSlug === decoded || nodeSlug === normalized) return node;
+      if (Array.isArray(node.children) && node.children.length > 0) {
+        const childMatch = findCategoryInTree(node.children, rawSlug);
+        if (childMatch) return childMatch;
+      }
+    }
+    return null;
+  };
+  const matchedCategory = findCategoryInTree(categoriesTree, activeCategorySlug);
+  const isCategoryNotFound =
+    categoriesLoaded &&
+    isCategoryPage &&
+    categoriesTree.length > 0 &&
+    !matchedCategory;
   const categoryTitle = activeCategorySlug
     ? (CUSTOM_TITLES[activeCategorySlug.toLowerCase()]
       || matchedCategory?.name
@@ -864,6 +887,7 @@ const CategoryList = () => {
     setSearchTerm('');
     setSelectedCategory(null);
     setSelectedContentType(null);
+    setCategoriesLoaded(false);
     fetchSidebar();
   }, [location.pathname]);
 
@@ -947,6 +971,8 @@ const CategoryList = () => {
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      setCategoriesLoaded(true);
     }
   };
 
@@ -1023,6 +1049,46 @@ const CategoryList = () => {
   });
 
   const featuredPost = safeContents[0];
+
+  if (isCategoryNotFound) {
+    return (
+      <div style={{
+        background: darkMode ? '#0f172a' : '#f8fafc',
+        minHeight: '70vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '48px 20px',
+      }}>
+        <div style={{
+          maxWidth: 520,
+          width: '100%',
+          textAlign: 'center',
+          background: darkMode ? '#1e293b' : '#ffffff',
+          border: `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : '#e2e8f0'}`,
+          borderRadius: 16,
+          padding: '40px 28px',
+          boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
+        }}>
+          <div style={{ fontSize: 48, fontWeight: 800, color: '#0AAEEF', lineHeight: 1, marginBottom: 12 }}>404</div>
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: darkMode ? '#f8fafc' : '#0f172a', marginBottom: 10 }}>
+            Category Not Found
+          </h1>
+          <p style={{ fontSize: 15, color: darkMode ? '#94a3b8' : '#64748b', marginBottom: 24, lineHeight: 1.6 }}>
+            The category you are looking for does not exist or may have been moved.
+          </p>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Button type="primary" onClick={() => navigate('/')} style={{ borderRadius: 8, height: 40, fontWeight: 600 }}>
+              Back to Home
+            </Button>
+            <Button onClick={() => navigate('/articles')} style={{ borderRadius: 8, height: 40, fontWeight: 600 }}>
+              Browse All Articles
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ background: darkMode ? '#0f172a' : '#f8fafc', minHeight: '100vh' }}>

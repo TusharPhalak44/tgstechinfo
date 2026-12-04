@@ -17,6 +17,7 @@ import { ButtonWithIcon } from '@/components/ui/button-with-icon';
 import { PhoneCall } from 'lucide-react';
 import axios from 'axios';
 import { resolveContentRoute } from '../../lib/contentRoute';
+import { getAuthorSlug } from '../../utils/authorHelper';
 
 const { Text } = Typography;
 
@@ -648,7 +649,7 @@ const Navbar = () => {
                   setSearchVisible(false);
                   setMobileSearchOpen(false);
                   setMobileOpen(false);
-                  navigate(`/authors/${author.id}`);
+                  navigate(`/author/${getAuthorSlug(author)}`);
                 }}
                 style={{
                   display: 'flex',
@@ -867,7 +868,7 @@ const Navbar = () => {
 
   const handleSearch = () => {
     if (searchQuery.trim().length >= 2) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      navigate(`/search?${new URLSearchParams({ q: searchQuery.trim() }).toString()}`);
       setShowLiveDropdown(false);
       setSearchVisible(false);
       setMobileSearchOpen(false);
@@ -886,7 +887,7 @@ const Navbar = () => {
       const route = resolveContentRoute(item);
       navigate(route.url);
     } catch {
-      navigate(`/search?q=${encodeURIComponent(item.title)}`);
+      navigate(`/search?${new URLSearchParams({ q: item.title }).toString()}`);
     }
   };
 

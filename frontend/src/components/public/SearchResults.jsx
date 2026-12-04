@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons';
 import axios from 'axios';
 import { resolveContentRoute } from '../../lib/contentRoute';
+import { getAuthorSlug } from '../../utils/authorHelper';
 import { useTheme } from '../../context/ThemeContext';
 
 const getArticleRoute = (item) => {
@@ -293,7 +294,7 @@ const SearchResults = () => {
                 return (
                   <div
                     key={`search-author-${author.id}`}
-                    onClick={() => navigate(`/authors/${author.id}`)}
+                    onClick={() => navigate(`/author/${getAuthorSlug(author)}`)}
                     style={{
                       background: darkMode
                         ? 'linear-gradient(180deg, #0f172a 0%, #1e293b 100%)'

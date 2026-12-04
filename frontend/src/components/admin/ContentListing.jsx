@@ -401,7 +401,7 @@ const ContentListing = () => {
                 label: 'Preview Article',
                 onClick: ({ domEvent }) => {
                   domEvent.stopPropagation();
-                  navigate(`/${record.content_type || 'article'}-preview/${record.id}`);
+                  navigate(`/preview/${record.content_type || 'article'}/${record.id}`);
                 },
               },
               { type: 'divider' },

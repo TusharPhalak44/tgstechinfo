@@ -548,7 +548,7 @@ const MyContent = () => {
                       borderColor: D ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
                       cursor: 'pointer',
                     }}
-                    onClick={() => navigate(`/${article.content_type || 'article'}-preview/${article.id}`)}
+                    onClick={() => navigate(`/preview/${article.content_type || 'article'}/${article.id}`)}
                   >
                     {/* Image / Thumbnail */}
                     <div style={{ position: 'relative', height: 170, overflow: 'hidden', background: D ? '#1E293B' : '#F1F5F9' }}>
@@ -676,7 +676,7 @@ const MyContent = () => {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <button
-                            onClick={(e) => { e.stopPropagation(); navigate(`/${article.content_type || 'article'}-preview/${article.id}`); }}
+                            onClick={(e) => { e.stopPropagation(); navigate(`/preview/${article.content_type || 'article'}/${article.id}`); }}
                             style={{
                               flex: 1,
                               background: D ? 'rgba(255,255,255,0.05)' : '#F8FAFC',
