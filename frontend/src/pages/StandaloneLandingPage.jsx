@@ -119,8 +119,6 @@ const StandaloneLandingPage = () => {
       if (hasAnalyticsConsent && consent && !window.__SESSION_UUID) {
         console.log('Initializing tracking session on landing page...');
         try {
-          const { trackingApi, generateSessionUuid, getDeviceInfo } = require('../lib/trackingUtils');
-// Tracking utilities imported at top
           const sessionData = {
             consent_uuid: consent.uuid,
             landing_page: window.location.href,
