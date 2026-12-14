@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Input, message, Tag, Badge, Segmented, Select, Modal, Descriptions, Popconfirm, Space, Tooltip } from 'antd';
+import { Table, Button, Input, message, Tag, Badge, Segmented, Select, Modal, Descriptions, Popconfirm, Space, Tooltip, DatePicker } from 'antd';
 import {
   SearchOutlined, ReloadOutlined,
   FileTextOutlined, UserOutlined,
@@ -14,6 +14,17 @@ import { useLocation } from 'react-router-dom';
 import { formatDateForCSV, formatDateForDisplay, DATE_FORMATS, formatTimestampForFilename } from '../../utils/dateHelper';
 import { formatDisplayPhone } from '../../utils/countryCodes';
 import { matchesSmartSearch } from '../../utils/adminSearchHelper';
+
+const { RangePicker } = DatePicker;
+
+const isWithinDateRange = (dateVal, range) => {
+  if (!range || !range[0] || !range[1]) return true;
+  if (!dateVal) return false;
+  const d = moment(dateVal).format('YYYY-MM-DD');
+  const start = range[0].format('YYYY-MM-DD');
+  const end = range[1].format('YYYY-MM-DD');
+  return d >= start && d <= end;
+};
 
 const StatCard = ({ icon, label, value, color }) => (
   <div style={{
@@ -80,6 +91,10 @@ const AdminSubmissions = () => {
   const [tables, setTables] = useState([]);
   const [loadingTables, setLoadingTables] = useState(true);
   const [searchTable, setSearchTable] = useState(() => new URLSearchParams(location.search).get('search') || '');
+  const [builderTypeFilter, setBuilderTypeFilter] = useState('all');
+  const [authorFilter, setAuthorFilter] = useState('all');
+  const [recordsFilter, setRecordsFilter] = useState('all');
+  const [tableDateFilter, setTableDateFilter] = useState(null);
 
   useEffect(() => {
     const q = new URLSearchParams(location.search).get('search');
@@ -94,6 +109,9 @@ const AdminSubmissions = () => {
   const [loadingWebinarRegs, setLoadingWebinarRegs] = useState(false);
   const [webinarSearch, setWebinarSearch] = useState('');
   const [webinarFilterId, setWebinarFilterId] = useState(null);
+  const [webinarPlatformFilter, setWebinarPlatformFilter] = useState('all');
+  const [webinarCompanyFilter, setWebinarCompanyFilter] = useState('all');
+  const [webinarDateRange, setWebinarDateRange] = useState(null);
 
   // Contact Form Submissions state
   const [contactSubmissions, setContactSubmissions] = useState([]);
@@ -101,6 +119,7 @@ const AdminSubmissions = () => {
   const [contactSearch, setContactSearch] = useState('');
   const [contactCategoryFilter, setContactCategoryFilter] = useState('all');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
+  const [contactDateRange, setContactDateRange] = useState(null);
   const [selectedContact, setSelectedContact] = useState(null);
 
   // Newsletter Subscriptions state
@@ -108,6 +127,7 @@ const AdminSubmissions = () => {
   const [loadingNewsletter, setLoadingNewsletter] = useState(false);
   const [newsletterSearch, setNewsletterSearch] = useState('');
   const [newsletterStatusFilter, setNewsletterStatusFilter] = useState('all');
+  const [newsletterDateRange, setNewsletterDateRange] = useState(null);
   const [selectedSubscriber, setSelectedSubscriber] = useState(null);
   const [subscriberDetailData, setSubscriberDetailData] = useState(null);
   const [loadingSubscriberDetail, setLoadingSubscriberDetail] = useState(false);
@@ -116,6 +136,9 @@ const AdminSubmissions = () => {
   const [caseStudySubmissions, setCaseStudySubmissions] = useState([]);
   const [loadingCaseStudies, setLoadingCaseStudies] = useState(false);
   const [caseStudySearch, setCaseStudySearch] = useState('');
+  const [caseStudyAssetFilter, setCaseStudyAssetFilter] = useState('all');
+  const [caseStudyPdfFilter, setCaseStudyPdfFilter] = useState('all');
+  const [caseStudyDateRange, setCaseStudyDateRange] = useState(null);
   const [selectedCaseStudyLead, setSelectedCaseStudyLead] = useState(null);
 
   // Table details view state
@@ -123,6 +146,7 @@ const AdminSubmissions = () => {
   const [tableDetails, setTableDetails] = useState({ columns: [], rows: [], total: 0, content: null });
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [detailSearch, setDetailSearch] = useState('');
+  const [detailDateRange, setDetailDateRange] = useState(null);
   const [detailPage, setDetailPage] = useState(1);
 
   useEffect(() => {
@@ -133,10 +157,13 @@ const AdminSubmissions = () => {
     fetchCaseStudySubmissions();
   }, []);
 
-  const fetchTables = async () => {
+  const fetchTables = async (dateOverride = tableDateFilter) => {
     setLoadingTables(true);
     try {
-      const res = await axios.get('/api/admin/submission-tables');
+      const dateStr = dateOverride ? dateOverride.format('YYYY-MM-DD') : null;
+      const res = await axios.get('/api/admin/submission-tables', {
+        params: dateStr ? { date: dateStr } : {}
+      });
       if (res.data?.success) {
         setTables(res.data.tables || []);
       } else {
@@ -299,6 +326,7 @@ const AdminSubmissions = () => {
     setSelectedTable(tableItem);
     setLoadingDetails(true);
     setDetailSearch('');
+    setDetailDateRange(tableDateFilter ? [tableDateFilter, tableDateFilter] : null);
     setDetailPage(1);
     try {
       const res = await axios.get(`/api/admin/submission-tables/${tableItem.content_id}`);
@@ -325,8 +353,16 @@ const AdminSubmissions = () => {
     setTableDetails({ columns: [], rows: [], total: 0, content: null });
   };
 
+  // Unique filter options for Forms tables list
+  const uniqueBuilderTypes = Array.from(new Set(tables.map(t => t.builder_type).filter(Boolean))).sort();
+  const uniqueAuthors = Array.from(new Set(tables.map(t => t.author_name).filter(Boolean))).sort();
+
   // Filter tables list
   const filteredTables = tables.filter(t => {
+    if (builderTypeFilter !== 'all' && t.builder_type !== builderTypeFilter) return false;
+    if (authorFilter !== 'all' && t.author_name !== authorFilter) return false;
+    if (recordsFilter === 'with_records' && !(t.total_records > 0)) return false;
+    if (recordsFilter === 'empty' && (t.total_records || 0) > 0) return false;
     if (!searchTable || !searchTable.trim()) return true;
     return matchesSmartSearch(searchTable, [
       t.content_title,
@@ -342,6 +378,8 @@ const AdminSubmissions = () => {
 
   // Filter rows inside active table detail view
   const filteredDetailRows = tableDetails.rows.filter(row => {
+    const rowDate = row.created_at || row.submitted_at || row.updated_at;
+    if (!isWithinDateRange(rowDate, detailDateRange)) return false;
     if (!detailSearch) return true;
     const q = detailSearch.toLowerCase();
     return Object.values(row).some(val =>
@@ -567,7 +605,7 @@ const AdminSubmissions = () => {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <Button icon={<ReloadOutlined />} onClick={fetchTables} loading={loadingTables} style={{ borderRadius: 8 }}>
+              <Button icon={<ReloadOutlined />} onClick={() => fetchTables()} loading={loadingTables} style={{ borderRadius: 8 }}>
                 Refresh
               </Button>
             </div>
@@ -587,14 +625,72 @@ const AdminSubmissions = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
             boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
           }}>
-            <Input
-              placeholder="Search table name, page title, author or form type..."
-              prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
-              value={searchTable}
-              onChange={e => setSearchTable(e.target.value)}
-              allowClear
-              style={{ flex: 1, minWidth: 200, maxWidth: 400, borderRadius: 8 }}
-            />
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+              <Input
+                placeholder="Search table name, page title, author or form type..."
+                prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+                value={searchTable}
+                onChange={e => setSearchTable(e.target.value)}
+                allowClear
+                style={{ minWidth: 220, maxWidth: 340, flex: 1, borderRadius: 8 }}
+              />
+              <Select
+                value={builderTypeFilter}
+                onChange={setBuilderTypeFilter}
+                style={{ minWidth: 190 }}
+                options={[
+                  { value: 'all', label: 'All Builder Types' },
+                  ...uniqueBuilderTypes.map(bt => ({ value: bt, label: bt }))
+                ]}
+              />
+              <Select
+                value={authorFilter}
+                onChange={setAuthorFilter}
+                showSearch
+                optionFilterProp="label"
+                style={{ minWidth: 170 }}
+                options={[
+                  { value: 'all', label: 'All Authors' },
+                  ...uniqueAuthors.map(a => ({ value: a, label: a }))
+                ]}
+              />
+              <Select
+                value={recordsFilter}
+                onChange={setRecordsFilter}
+                style={{ minWidth: 160 }}
+                options={[
+                  { value: 'all', label: 'All Tables' },
+                  { value: 'with_records', label: 'With Submissions (>0)' },
+                  { value: 'empty', label: 'No Submissions (0)' }
+                ]}
+              />
+              <DatePicker
+                value={tableDateFilter}
+                onChange={date => {
+                  setTableDateFilter(date);
+                  fetchTables(date);
+                }}
+                placeholder="Filter by Date"
+                allowClear
+              />
+              {(searchTable || builderTypeFilter !== 'all' || authorFilter !== 'all' || recordsFilter !== 'all' || tableDateFilter) && (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setSearchTable('');
+                    setBuilderTypeFilter('all');
+                    setAuthorFilter('all');
+                    setRecordsFilter('all');
+                    if (tableDateFilter) {
+                      setTableDateFilter(null);
+                      fetchTables(null);
+                    }
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              )}
+            </div>
             <div style={{ fontSize: 13, color: '#64748b' }}>
               Showing <strong style={{ color: '#0f172a' }}>{filteredTables.length}</strong> of <strong style={{ color: '#0f172a' }}>{totalTables}</strong> tables
             </div>
@@ -690,14 +786,34 @@ const AdminSubmissions = () => {
             border: '1px solid #e2e8f0', marginBottom: 16,
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'
           }}>
-            <Input
-              placeholder="Search within submission records..."
-              prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
-              value={detailSearch}
-              onChange={e => { setDetailSearch(e.target.value); setDetailPage(1); }}
-              allowClear
-              style={{ width: 320, borderRadius: 8 }}
-            />
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Input
+                placeholder="Search within submission records..."
+                prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+                value={detailSearch}
+                onChange={e => { setDetailSearch(e.target.value); setDetailPage(1); }}
+                allowClear
+                style={{ width: 300, borderRadius: 8 }}
+              />
+              <RangePicker
+                value={detailDateRange}
+                onChange={dates => { setDetailDateRange(dates); setDetailPage(1); }}
+                placeholder={['From Date', 'To Date']}
+                allowClear
+              />
+              {(detailSearch || detailDateRange) && (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDetailSearch('');
+                    setDetailDateRange(null);
+                    setDetailPage(1);
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              )}
+            </div>
             <div style={{ fontSize: 13, color: '#64748b' }}>
               Showing <strong style={{ color: '#0f172a' }}>{filteredDetailRows.length}</strong> of <strong style={{ color: '#0f172a' }}>{tableDetails.total}</strong> records
             </div>
@@ -735,6 +851,9 @@ const AdminSubmissions = () => {
       {!selectedTable && activeTab === 'webinars' && (() => {
         const filteredWebinarRegs = webinarRegistrations.filter(r => {
           if (webinarFilterId && r.webinar_id !== webinarFilterId) return false;
+          if (webinarPlatformFilter !== 'all' && r.platform !== webinarPlatformFilter) return false;
+          if (webinarCompanyFilter !== 'all' && r.company_name !== webinarCompanyFilter) return false;
+          if (!isWithinDateRange(r.registered_at, webinarDateRange)) return false;
           if (!webinarSearch) return true;
           const q = webinarSearch.toLowerCase();
           return (
@@ -751,6 +870,8 @@ const AdminSubmissions = () => {
           const match = webinarRegistrations.find(r => r.webinar_id === id);
           return { id, title: match?.webinar_title || `Webinar #${id}` };
         });
+        const uniquePlatforms = Array.from(new Set(webinarRegistrations.map(r => r.platform).filter(Boolean))).sort();
+        const uniqueCompanies = Array.from(new Set(webinarRegistrations.map(r => r.company_name).filter(Boolean))).sort();
 
         const webinarColumns = [
           {
@@ -872,19 +993,21 @@ const AdminSubmissions = () => {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
               boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
             }}>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1 }}>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
                 <Input
                   placeholder="Search registrant name, email, company, job title..."
                   prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
                   value={webinarSearch}
                   onChange={e => setWebinarSearch(e.target.value)}
                   allowClear
-                  style={{ width: 340, borderRadius: 8 }}
+                  style={{ width: 280, borderRadius: 8 }}
                 />
                 <Select
                   placeholder="Filter by Webinar"
                   allowClear
-                  style={{ width: 260 }}
+                  showSearch
+                  optionFilterProp="children"
+                  style={{ width: 230 }}
                   value={webinarFilterId}
                   onChange={setWebinarFilterId}
                 >
@@ -892,6 +1015,46 @@ const AdminSubmissions = () => {
                     <Select.Option key={w.id} value={w.id}>{w.title}</Select.Option>
                   ))}
                 </Select>
+                <Select
+                  value={webinarPlatformFilter}
+                  onChange={setWebinarPlatformFilter}
+                  style={{ width: 150 }}
+                  options={[
+                    { value: 'all', label: 'All Platforms' },
+                    ...uniquePlatforms.map(p => ({ value: p, label: p }))
+                  ]}
+                />
+                <Select
+                  value={webinarCompanyFilter}
+                  onChange={setWebinarCompanyFilter}
+                  showSearch
+                  optionFilterProp="label"
+                  style={{ width: 180 }}
+                  options={[
+                    { value: 'all', label: 'All Companies' },
+                    ...uniqueCompanies.map(c => ({ value: c, label: c }))
+                  ]}
+                />
+                <RangePicker
+                  value={webinarDateRange}
+                  onChange={setWebinarDateRange}
+                  placeholder={['Registered From', 'To']}
+                  allowClear
+                />
+                {(webinarSearch || webinarFilterId || webinarPlatformFilter !== 'all' || webinarCompanyFilter !== 'all' || webinarDateRange) && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setWebinarSearch('');
+                      setWebinarFilterId(null);
+                      setWebinarPlatformFilter('all');
+                      setWebinarCompanyFilter('all');
+                      setWebinarDateRange(null);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </div>
               <div style={{ fontSize: 13, color: '#64748b' }}>
                 Showing <strong style={{ color: '#0f172a' }}>{filteredWebinarRegs.length}</strong> of <strong style={{ color: '#0f172a' }}>{webinarRegistrations.length}</strong> registrations
@@ -923,6 +1086,7 @@ const AdminSubmissions = () => {
         const filteredContacts = contactSubmissions.filter(c => {
           if (contactCategoryFilter && contactCategoryFilter !== 'all' && c.inquiry_category !== contactCategoryFilter) return false;
           if (contactStatusFilter && contactStatusFilter !== 'all' && c.status !== contactStatusFilter) return false;
+          if (!isWithinDateRange(c.created_at, contactDateRange)) return false;
           if (!contactSearch) return true;
           const q = contactSearch.toLowerCase();
           return (
@@ -1145,6 +1309,25 @@ const AdminSubmissions = () => {
                     { value: 'closed', label: 'Closed' }
                   ]}
                 />
+                <RangePicker
+                  value={contactDateRange}
+                  onChange={setContactDateRange}
+                  placeholder={['Submitted From', 'To']}
+                  allowClear
+                />
+                {(contactSearch || contactCategoryFilter !== 'all' || contactStatusFilter !== 'all' || contactDateRange) && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setContactSearch('');
+                      setContactCategoryFilter('all');
+                      setContactStatusFilter('all');
+                      setContactDateRange(null);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </div>
               <div style={{ fontSize: 13, color: '#64748b' }}>
                 Showing <strong style={{ color: '#0f172a' }}>{filteredContacts.length}</strong> of <strong style={{ color: '#0f172a' }}>{contactSubmissions.length}</strong> enquiries
@@ -1176,8 +1359,13 @@ const AdminSubmissions = () => {
         const filteredNewsletter = newsletterSubscribers.filter(s => {
           if (newsletterStatusFilter === 'active' && !s.is_active) return false;
           if (newsletterStatusFilter === 'inactive' && s.is_active) return false;
+          if (!isWithinDateRange(s.created_at, newsletterDateRange)) return false;
           if (!newsletterSearch) return true;
-          return s.email && s.email.toLowerCase().includes(newsletterSearch.toLowerCase());
+          const q = newsletterSearch.toLowerCase();
+          return (
+            (s.email && s.email.toLowerCase().includes(q)) ||
+            (s.name && s.name.toLowerCase().includes(q))
+          );
         });
 
         const activeCount = newsletterSubscribers.filter(s => s.is_active).length;
@@ -1399,14 +1587,14 @@ const AdminSubmissions = () => {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
               boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
             }}>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1 }}>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
                 <Input
-                  placeholder="Search subscriber email address..."
+                  placeholder="Search subscriber name or email..."
                   prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
                   value={newsletterSearch}
                   onChange={e => setNewsletterSearch(e.target.value)}
                   allowClear
-                  style={{ width: 340, borderRadius: 8 }}
+                  style={{ width: 300, borderRadius: 8 }}
                 />
                 <Select
                   value={newsletterStatusFilter}
@@ -1418,6 +1606,24 @@ const AdminSubmissions = () => {
                     { value: 'inactive', label: 'Unsubscribed Only' }
                   ]}
                 />
+                <RangePicker
+                  value={newsletterDateRange}
+                  onChange={setNewsletterDateRange}
+                  placeholder={['Subscribed From', 'To']}
+                  allowClear
+                />
+                {(newsletterSearch || newsletterStatusFilter !== 'all' || newsletterDateRange) && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setNewsletterSearch('');
+                      setNewsletterStatusFilter('all');
+                      setNewsletterDateRange(null);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </div>
               <div style={{ fontSize: 13, color: '#64748b' }}>
                 Showing <strong style={{ color: '#0f172a' }}>{filteredNewsletter.length}</strong> of <strong style={{ color: '#0f172a' }}>{newsletterSubscribers.length}</strong> subscribers
@@ -1446,7 +1652,16 @@ const AdminSubmissions = () => {
 
       {/* VIEW 5: CASE STUDY SUBMISSIONS TAB VIEW */}
       {!selectedTable && activeTab === 'case_studies' && (() => {
+        const uniqueCaseStudyAssets = Array.from(new Set(caseStudySubmissions.map(c => c.content_id).filter(Boolean))).map(id => {
+          const match = caseStudySubmissions.find(c => c.content_id === id);
+          return { id: String(id), title: match?.case_study_title || `Case Study #${id}` };
+        });
+
         const filteredCaseStudies = caseStudySubmissions.filter(item => {
+          if (caseStudyAssetFilter !== 'all' && String(item.content_id) !== caseStudyAssetFilter) return false;
+          if (caseStudyPdfFilter === 'with_pdf' && !item.case_study_pdf) return false;
+          if (caseStudyPdfFilter === 'without_pdf' && item.case_study_pdf) return false;
+          if (!isWithinDateRange(item.created_at, caseStudyDateRange)) return false;
           if (!caseStudySearch) return true;
           const q = caseStudySearch.toLowerCase();
           return (
@@ -1653,21 +1868,63 @@ const AdminSubmissions = () => {
               <StatCard icon={<CalendarOutlined />} label="Leads This Month" value={thisMonthLeadsCount} color="#f59e0b" />
             </div>
 
-            {/* Search Bar */}
+            {/* Search & Filter Bar */}
             <div style={{
               background: '#fff', borderRadius: 12, padding: '16px 20px',
               border: '1px solid #e2e8f0', marginBottom: 16,
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
               boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
             }}>
-              <Input
-                placeholder="Search by lead name, work email, phone number, or case study..."
-                prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
-                value={caseStudySearch}
-                onChange={e => setCaseStudySearch(e.target.value)}
-                allowClear
-                style={{ width: 380, borderRadius: 8 }}
-              />
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+                <Input
+                  placeholder="Search by lead name, work email, phone number, or case study..."
+                  prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+                  value={caseStudySearch}
+                  onChange={e => setCaseStudySearch(e.target.value)}
+                  allowClear
+                  style={{ width: 320, borderRadius: 8 }}
+                />
+                <Select
+                  value={caseStudyAssetFilter}
+                  onChange={setCaseStudyAssetFilter}
+                  showSearch
+                  optionFilterProp="label"
+                  style={{ width: 240 }}
+                  options={[
+                    { value: 'all', label: 'All Case Studies' },
+                    ...uniqueCaseStudyAssets.map(cs => ({ value: cs.id, label: cs.title }))
+                  ]}
+                />
+                <Select
+                  value={caseStudyPdfFilter}
+                  onChange={setCaseStudyPdfFilter}
+                  style={{ width: 160 }}
+                  options={[
+                    { value: 'all', label: 'All Assets' },
+                    { value: 'with_pdf', label: 'PDF Attached' },
+                    { value: 'without_pdf', label: 'No PDF' }
+                  ]}
+                />
+                <RangePicker
+                  value={caseStudyDateRange}
+                  onChange={setCaseStudyDateRange}
+                  placeholder={['Submitted From', 'To']}
+                  allowClear
+                />
+                {(caseStudySearch || caseStudyAssetFilter !== 'all' || caseStudyPdfFilter !== 'all' || caseStudyDateRange) && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setCaseStudySearch('');
+                      setCaseStudyAssetFilter('all');
+                      setCaseStudyPdfFilter('all');
+                      setCaseStudyDateRange(null);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
               <div style={{ fontSize: 13, color: '#64748b' }}>
                 Showing <strong style={{ color: '#0f172a' }}>{filteredCaseStudies.length}</strong> of <strong style={{ color: '#0f172a' }}>{caseStudySubmissions.length}</strong> leads
               </div>

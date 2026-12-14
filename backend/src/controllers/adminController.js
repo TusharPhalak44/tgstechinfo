@@ -645,6 +645,9 @@ exports.adminEditContent = async (req, res) => {
 // ✅ Get all dynamic form submission tables created in the database (Admin view)
 exports.getSubmissionTables = async (req, res) => {
     try {
+        const { date } = req.query;
+        const filterDate = date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).trim()) ? String(date).trim() : null;
+
         const [tablesResult] = await pool.query("SHOW TABLES LIKE 'form_submissions_%'");
         if (!tablesResult || tablesResult.length === 0) {
             return res.json({ success: true, tables: [] });
@@ -689,18 +692,33 @@ exports.getSubmissionTables = async (req, res) => {
 
                 let totalRecords = 0;
                 let lastSubmission = null;
+                let hasCreatedAt = false;
                 try {
                     const [cols] = await pool.query(`SHOW COLUMNS FROM \`${tableName}\``);
                     const colNames = cols.map(c => c.Field);
-                    const hasCreatedAt = colNames.includes('created_at');
-                    const selectQuery = hasCreatedAt
-                        ? `SELECT COUNT(*) as total, MAX(created_at) as last_sub FROM \`${tableName}\``
-                        : `SELECT COUNT(*) as total, NULL as last_sub FROM \`${tableName}\``;
-                    const [[countRes]] = await pool.query(selectQuery);
-                    totalRecords = countRes?.total || 0;
-                    lastSubmission = countRes?.last_sub || null;
+                    hasCreatedAt = colNames.includes('created_at');
+                    const dateCol = hasCreatedAt ? 'created_at' : (colNames.includes('submitted_at') ? 'submitted_at' : null);
+
+                    if (filterDate) {
+                        if (!dateCol) continue;
+                        const [[countRes]] = await pool.query(
+                            `SELECT COUNT(*) as total, MAX(\`${dateCol}\`) as last_sub FROM \`${tableName}\` WHERE DATE(\`${dateCol}\`) = ?`,
+                            [filterDate]
+                        );
+                        totalRecords = countRes?.total || 0;
+                        lastSubmission = countRes?.last_sub || null;
+                        if (totalRecords === 0) continue;
+                    } else {
+                        const selectQuery = dateCol
+                            ? `SELECT COUNT(*) as total, MAX(\`${dateCol}\`) as last_sub FROM \`${tableName}\``
+                            : `SELECT COUNT(*) as total, NULL as last_sub FROM \`${tableName}\``;
+                        const [[countRes]] = await pool.query(selectQuery);
+                        totalRecords = countRes?.total || 0;
+                        lastSubmission = countRes?.last_sub || null;
+                    }
                 } catch (cntErr) {
                     console.warn(`Could not count records for table ${tableName}:`, cntErr.message);
+                    if (filterDate) continue;
                 }
 
                 let builderType = 'standard';
