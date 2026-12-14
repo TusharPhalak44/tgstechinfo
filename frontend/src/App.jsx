@@ -411,7 +411,7 @@ function AppContent() {
 
             <Route path="/landing-page/:slug" element={<StandaloneLandingPage />} />
 
-            <Route path="/audience-intelligence" element={<AudienceIntelligence />} />
+            <Route path="/audience-intelligence" element={<PrivateRoute><AudienceIntelligence /></PrivateRoute>} />
 
             <Route path="/audience/view/:token" element={<SharedAudienceView />} />
 
@@ -461,6 +461,10 @@ function AppContent() {
                 {/* 3-segment canonical content detail routes */}
                 <Route path="/article/:category/:slug" element={<div style={{ padding: '24px' }}><ArticleDetail /></div>} />
                 <Route path="/blog/:category/:slug" element={<div style={{ padding: '24px' }}><ArticleDetail /></div>} />
+                <Route
+                  path="/news/itech/wisestamp-enables-zoho-mail-integration-through-api-key-for-centralized-email-signature-management"
+                  element={<Navigate to="/news/itech/wisestamp-launches-zoho-mail-integration-for-centrally-managed-email-signatures" replace />}
+                />
                 <Route path="/news/:category/:slug" element={<div style={{ padding: '24px' }}><ArticleDetail /></div>} />
                 <Route path="/interview/:category/:slug" element={<div style={{ padding: '24px' }}><ArticleDetail /></div>} />
                 <Route path="/webinar/:category/:slug" element={<div style={{ padding: '24px' }}><ArticleDetail /></div>} />
@@ -583,7 +587,7 @@ function AppContent() {
 
                 <Route path="/audience" element={<Audience />} />
 
-                <Route path="/audience-intelligence" element={<AudienceIntelligence />} />
+                <Route path="/audience-intelligence" element={<PrivateRoute><AudienceIntelligence /></PrivateRoute>} />
 
                 <Route path="/audience/view/:token" element={<SharedAudienceView />} />
                 <Route path="/sitemap.xml" element={<SitemapXml />} />
@@ -634,7 +638,7 @@ function AppContent() {
                   <Route path="content-review/:id" element={<ContentReviewDetail />} />
                   <Route path="review/:id" element={<ContentReviewDetail />} />
 
-                 <Route path="drafts" element={
+                  <Route path="drafts" element={
 
                     <AdminRoute fallback={<MyContent />}>
 
@@ -818,7 +822,7 @@ function AppContent() {
 
 function App() {
 
- return (
+  return (
 
     <ConfigProvider theme={theme}>
 
@@ -832,25 +836,25 @@ function App() {
 
               <CookieProvider>
 
-              <TrackingProvider>
+                <TrackingProvider>
 
-                <ChatProvider>
+                  <ChatProvider>
 
-                  <AntApp>
+                    <AntApp>
 
-                    <AppContent />
+                      <AppContent />
 
-                    <ChatWidget />
+                      <ChatWidget />
 
-                  </AntApp>
+                    </AntApp>
 
-                </ChatProvider>
+                  </ChatProvider>
 
-              </TrackingProvider>
+                </TrackingProvider>
 
-            </CookieProvider>
+              </CookieProvider>
 
-          </FeedbackModalProvider>
+            </FeedbackModalProvider>
 
           </SiteSettingsProvider>
 
