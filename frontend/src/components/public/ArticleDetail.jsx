@@ -11,7 +11,7 @@ import {
   CheckCircleFilled, VideoCameraOutlined, RightOutlined, FireOutlined,
   ReadOutlined, CopyOutlined, CheckOutlined, LinkedinFilled, TwitterOutlined,
   FacebookFilled, WhatsAppOutlined, ArrowUpOutlined, DownloadOutlined,
-  GlobalOutlined, LinkOutlined
+  GlobalOutlined, LinkOutlined, EyeOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import moment from 'moment';
@@ -28,6 +28,7 @@ import { navigateContentItem, resolveContentRoute } from '../../lib/contentRoute
 import ContentShareModal from './ContentShareModal';
 import ContentComments from './ContentComments';
 import { getAuthorSlug } from '../../utils/authorHelper';
+import { formatViewsToM } from '../../utils/numberHelper';
 
 const { Title, Text } = Typography;
 
@@ -756,6 +757,10 @@ const ArticleDetail = () => {
                   <Space>
                     <ClockCircleOutlined style={{ color: darkMode ? '#94a3b8' : '#666' }} />
                     <Text style={{ color: darkMode ? '#cbd5e1' : '#000' }}>{content.reading_time || 0} min read</Text>
+                  </Space>
+                  <Space>
+                    <EyeOutlined style={{ color: darkMode ? '#94a3b8' : '#666' }} />
+                    <Text style={{ color: darkMode ? '#cbd5e1' : '#000' }}>{formatViewsToM(content.view_count ?? content.views_count ?? 0)} views</Text>
                   </Space>
                 </Space>
                 <Button
