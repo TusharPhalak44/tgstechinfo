@@ -4,6 +4,19 @@ const fs = require('fs');
 const path = require('path');
 const { pool } = require('./database');
 const { formatDateForEmail } = require('../utils/dateHelper');
+const {
+    BRAND,
+    buildEmailShell,
+    emailLogoBlock,
+    emailButton,
+    emailInfoBox,
+    emailDetailsTable,
+    emailBadge,
+    emailFallbackLink,
+    emailFooter,
+    resolveEmailLogoUrl,
+    resolveSiteUrl
+} = require('../utils/emailLayout');
 
 // Robust multi-path env loader so EMAIL_* vars are ALWAYS loaded regardless of where process was launched
 const candidateEnvFiles = [
@@ -322,25 +335,21 @@ const getWebsiteLogoUrl = async () => {
 };
 
 /**
- * Build logo HTML for email using verified static HTTPS asset
- * @param {string} [customUrl] - Optional website URL
- * @returns {string} - HTML string for logo
+ * Build logo HTML for email using verified public HTTPS asset inside a clean white pill.
+ * Safely handles both string URLs and { type: 'url', value: '...' } objects.
+ * @param {string|object|null} [customUrl] - Optional website URL or logo object
+ * @returns {string} - Table-based cross-client HTML string for logo
  */
 const buildLogoHtml = (customUrl = null) => {
-    const publicUrl = customUrl || getPublicUrl();
-    const logoUrl = `${publicUrl}/logo.jpg`;
-    const altText = 'TGS Tech Info';
-
-    return `<div style="text-align:center;margin:0 auto 16px auto;">
-    <a href="${escapeHtml(publicUrl)}" target="_blank" style="text-decoration:none;display:inline-block;">
-        <img src="${logoUrl}" 
-             alt="${altText}" 
-             title="${altText}" 
-             width="170" 
-             style="max-width:170px;height:auto;display:block;margin:0 auto;border-radius:6px;border:none;outline:none;text-decoration:none;" 
-             border="0" />
-    </a>
-</div>`;
+    const siteUrl = resolveSiteUrl(customUrl);
+    const logoUrl = resolveEmailLogoUrl(customUrl);
+    return emailLogoBlock({
+        siteUrl,
+        logoUrl,
+        width: 160,
+        marginBottom: 14,
+        paddedCard: true
+    });
 };
 
 /**
@@ -375,17 +384,17 @@ function attachUtmTrackingToEmailLinks(html, options = {}) {
         // 2. Unsubscribe & Preferences links: tag with email parameters so clicks are counted in Live Analytics
         if (/unsubscribe|subscriber-preferences/i.test(trimmed)) {
             if (/utm_source=/i.test(trimmed)) return match;
-            const sep = trimmed.includes('?') ? '&' : '?';
+            const sep = trimmed.includes('?') ? '&amp;' : '?';
             const actionType = /unsubscribe/i.test(trimmed) ? 'unsubscribe' : 'preferences';
-            let tagged = `${trimmed}${sep}utm_source=email&utm_medium=email_footer&utm_campaign=${encodeURIComponent(actionType)}`;
-            if (subscriberId && !/(\?|&)sid=/i.test(tagged)) {
-                tagged += `&sid=${encodeURIComponent(subscriberId)}`;
+            let tagged = `${trimmed}${sep}utm_source=email&amp;utm_medium=email_footer&amp;utm_campaign=${encodeURIComponent(actionType)}`;
+            if (subscriberId && !/(\?|&amp;|&)sid=/i.test(tagged)) {
+                tagged += `&amp;sid=${encodeURIComponent(subscriberId)}`;
             }
             return `<a${beforeHref}href=${quote}${tagged}${quote}${afterHref}>`;
         }
 
-        // 3. Skip static assets / images (.jpg, .png, .gif, .svg, .ico, .webp, .css, .js)
-        if (/\.(jpg|jpeg|png|gif|svg|ico|webp|css|js)$/i.test(trimmed.split('?')[0])) {
+        // 3. Skip static assets / images / direct downloadable files (.jpg, .png, .pdf, .zip, etc.)
+        if (/\.(jpg|jpeg|png|gif|svg|ico|webp|css|js|pdf|zip|doc|docx|xls|xlsx|ppt|pptx|csv|ics)$/i.test(trimmed.split('?')[0])) {
             return match;
         }
 
@@ -401,19 +410,19 @@ function attachUtmTrackingToEmailLinks(html, options = {}) {
 
         // 5. If already has utm_source, do not double-append
         if (/utm_source=/i.test(trimmed)) {
-            if (subscriberId && !/(\?|&)sid=/i.test(trimmed)) {
-                const sep = trimmed.includes('?') ? '&' : '?';
+            if (subscriberId && !/(\?|&amp;|&)sid=/i.test(trimmed)) {
+                const sep = trimmed.includes('?') ? '&amp;' : '?';
                 const taggedWithSid = `${trimmed}${sep}sid=${encodeURIComponent(subscriberId)}`;
                 return `<a${beforeHref}href=${quote}${taggedWithSid}${quote}${afterHref}>`;
             }
             return match;
         }
 
-        // Append UTM tags cleanly
-        const separator = trimmed.includes('?') ? '&' : '?';
-        let taggedHref = `${trimmed}${separator}utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
-        if (subscriberId && !/(\?|&)sid=/i.test(taggedHref)) {
-            taggedHref += `&sid=${encodeURIComponent(subscriberId)}`;
+        // Append UTM tags cleanly (HTML-safe &amp; separator)
+        const separator = trimmed.includes('?') ? '&amp;' : '?';
+        let taggedHref = `${trimmed}${separator}utm_source=${encodeURIComponent(utmSource)}&amp;utm_medium=${encodeURIComponent(utmMedium)}&amp;utm_campaign=${encodeURIComponent(utmCampaign)}`;
+        if (subscriberId && !/(\?|&amp;|&)sid=/i.test(taggedHref)) {
+            taggedHref += `&amp;sid=${encodeURIComponent(subscriberId)}`;
         }
 
         return `<a${beforeHref}href=${quote}${taggedHref}${quote}${afterHref}>`;
@@ -492,28 +501,29 @@ const sendEmail = async (to, subject, html, options = {}) => {
     let finalHtml = html;
     let finalAttachments = options.attachments ? [...options.attachments] : [];
 
-    // Automatically ensure company logo is rendered using the verified static asset (https://tgstechinfo.com/logo.jpg)
+    // Automatically ensure company logo is rendered using the verified public HTTPS asset (https://tgstechinfo.com/logo.jpg)
     const shouldIncludeLogo = options.includeLogo !== false;
     if (shouldIncludeLogo && typeof finalHtml === 'string') {
-        const logoUrl = `${publicUrl}/logo.jpg`;
+        const logoUrl = resolveEmailLogoUrl(publicUrl);
         const logoHtml = buildLogoHtml(publicUrl);
 
         // Replace logo placeholders
         finalHtml = finalHtml
             .replace(/\{\{website_logo_html\}\}/gi, logoHtml)
-            .replace(/\{\{website_logo_img\}\}/gi, `<img src="${logoUrl}" alt="TGS Tech Info" width="170" style="max-width:170px;height:auto;display:block;margin:0 auto;border-radius:6px;border:none;outline:none;" border="0" />`)
+            .replace(/\{\{website_logo_img\}\}/gi, `<img src="${logoUrl}" alt="TGS Tech Info" title="TGS Tech Info" width="160" border="0" style="display:block;width:160px;max-width:100%;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;border-radius:6px;" />`)
             .replace(/\{\{website_logo\}\}/gi, logoUrl)
             .replace(/\{\{logo\}\}/gi, logoUrl);
 
-        // Normalize any old broken logo paths (like /uploads/branding/logo.png or cid:tgs_company_logo or logo.png) to verified logo.jpg
+        // Normalize any old broken/localhost logo paths to verified public HTTPS logo.jpg
         finalHtml = finalHtml.replace(/cid:tgs_company_logo/gi, logoUrl);
         finalHtml = finalHtml.replace(/https?:\/\/[^\s"']+\/uploads\/branding\/logo\.png/gi, logoUrl);
         finalHtml = finalHtml.replace(/\/uploads\/branding\/logo\.png/gi, logoUrl);
+        finalHtml = finalHtml.replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/logo\.(?:jpg|jpeg|png)/gi, logoUrl);
         finalHtml = finalHtml.replace(/https?:\/\/[^\s"']+\/logo\.png/gi, logoUrl);
         finalHtml = finalHtml.replace(/\/logo\.png/gi, logoUrl);
 
-        // Check if finalHtml now uses the logo URL
-        const usesLogoUrl = finalHtml.includes(logoUrl);
+        // Check if finalHtml already includes the logo (prevents duplicate logos)
+        const usesLogoUrl = finalHtml.includes(logoUrl) || /\/logo\.jpg/i.test(finalHtml) || /data-email-v2=/i.test(finalHtml);
 
         // If template didn't have a logo tag, inject the logo at the top
         if (!usesLogoUrl) {
@@ -530,12 +540,14 @@ const sendEmail = async (to, subject, html, options = {}) => {
     }
 
     if (!options.isTransactional && typeof finalHtml === 'string' && !/unsubscribe/i.test(finalHtml)) {
-        const unsubscribeFooter = `
-            <div style="margin-top: 35px; padding-top: 18px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; font-family: Arial, sans-serif;">
-                <p style="margin: 0 0 6px 0;">You received this email because you subscribed to or requested content from <strong>${escapeHtml(organization)}</strong>.</p>
-                <p style="margin: 0;">To stop receiving these communications, <a href="${unsubscribeUrl}" style="color: #0284c7; text-decoration: underline;">click here to unsubscribe</a>.</p>
-            </div>
-        `;
+        const unsubscribeFooter = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:20px;background-color:#f8fafc;" bgcolor="#f8fafc">
+  <tr>
+    <td align="center" style="padding:18px 20px;border-top:1px solid #e2e8f0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#64748b;text-align:center;">
+      <p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#64748b;">You received this email because you subscribed to or requested content from <strong style="color:#0f172a;">${escapeHtml(organization)}</strong>.</p>
+      <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#64748b;">To stop receiving these communications, <a href="${escapeHtml(unsubscribeUrl)}" target="_blank" style="color:#0284c7;text-decoration:underline;">click here to unsubscribe</a>.</p>
+    </td>
+  </tr>
+</table>`;
         if (finalHtml.includes('</body>')) {
             finalHtml = finalHtml.replace('</body>', `${unsubscribeFooter}</body>`);
         } else {
@@ -649,175 +661,166 @@ const sendEmail = async (to, subject, html, options = {}) => {
     }
 };
 
-// Template for subscription email
+// Template for content subscription email (bulletproof Gmail/Outlook layout)
 const subscriptionEmailTemplate = (name, contentTitle) => {
-    const safeName = escapeHtml(name);
-    const safeTitle = escapeHtml(contentTitle);
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background: #1a237e; color: white; padding: 20px; text-align: center; }
-                .content { padding: 30px; background: #f5f5f5; }
-                .footer { padding: 20px; text-align: center; background: #e0e0e0; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h2>Subscription Confirmed</h2>
-                </div>
-                <div class="content">
-                    <h3>Hi ${safeName},</h3>
-                    <p>Thank you for reaching out! We've received your details, and our team is reviewing them.</p>
-                    <p>We'll be in touch shortly to explore result-driven growth strategies tailored to your business goals.</p>
-                    <p>You now have access to: <strong>${safeTitle}</strong></p>
-                    <p>For urgent queries, please feel free to reach out:</p>
-                    <p><strong>Contact:</strong> Editorial & Insights Team</p>
-                    <p><strong>Email ID:</strong> info@tgstechinfo.com</p>
-                    <br>
-                    <p>Regards,</p>
-                    <p><strong>TGS Tech Info Team</strong></p>
-                </div>
-                <div class="footer">
-                    <p>© ${new Date().getFullYear()} TGS Tech Info. All rights reserved.</p>
-                    <p style="margin-top: 8px; font-size: 11px; color: #777;">
-                        Don't want to receive these emails? <a href="${getPublicUrl()}/unsubscribe" style="color: #0284c7; text-decoration: underline;">Unsubscribe</a>
-                    </p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
+    const publicUrl = getPublicUrl();
+    const safeName = escapeHtml(name || 'there');
+    const safeTitle = escapeHtml(contentTitle || 'TGS Tech Info insights');
+    const unsubUrl = `${publicUrl}/unsubscribe`;
+
+    const bodyHtml = `
+      <h2 style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:19px;font-weight:bold;color:${BRAND.slate900};">Hi ${safeName},</h2>
+      <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">Thank you for subscribing! We have confirmed your request and registered your interest.</p>
+      ${emailInfoBox({
+          html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;letter-spacing:0.6px;text-transform:uppercase;color:${BRAND.slate500};">You Now Have Access To</p>
+                 <p style="margin:0;font-family:${BRAND.fontStack};font-size:15px;font-weight:bold;color:${BRAND.navy};">${safeTitle}</p>`,
+          bgColor: BRAND.slate50,
+          borderColor: BRAND.slate200,
+          accentColor: BRAND.orange
+      })}
+      <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate600};">We will share relevant technology insights, research, and updates tailored to your interests.</p>
+      ${emailButton({
+          href: publicUrl,
+          text: 'Explore TGS Tech Info',
+          bgColor: BRAND.orange,
+          borderColor: BRAND.orangeDark,
+          width: 240
+      })}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:16px;border-top:1px solid ${BRAND.slate200};">
+        <tr>
+          <td style="padding-top:16px;font-family:${BRAND.fontStack};font-size:13px;line-height:1.6;color:${BRAND.slate500};">
+            For urgent queries, reach our Editorial &amp; Insights Team at
+            <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};font-weight:bold;text-decoration:underline;">info@tgstechinfo.com</a>.<br /><br />
+            Regards,<br />
+            <strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong>
+          </td>
+        </tr>
+      </table>`;
+
+    return buildEmailShell({
+        title: 'Subscription Confirmed - TGS Tech Info',
+        preheader: `Your subscription for ${contentTitle || 'TGS Tech Info'} is confirmed.`,
+        headerTitle: 'Subscription Confirmed',
+        headerSubtitle: 'TGS Tech Info Insights Desk',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        footerOptions: {
+            siteUrl: publicUrl,
+            unsubscribeUrl: unsubUrl,
+            showMarketingLinks: true
+        }
+    });
 };
 
+// Template for landing page / eBook / resource access grant (bulletproof Gmail/Outlook layout)
 const accessGrantEmailTemplate = (name, contentTitle, downloadUrl = null, isEbook = false) => {
+    const publicUrl = getPublicUrl();
     const safeName = escapeHtml(name || 'there');
     const safeTitle = escapeHtml(contentTitle || 'the requested content');
     const resourceType = isEbook ? 'eBook' : 'Resource';
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <style>
-                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; background-color: #f1f5f9; margin: 0; padding: 0; }
-                .container { max-width: 600px; margin: 30px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-                .header { background: linear-gradient(135deg, #0B1F4D 0%, #0AAEEF 100%); color: white; padding: 32px 24px; text-align: center; }
-                .content { padding: 32px 28px; background: #ffffff; }
-                .btn { display: inline-block; background: linear-gradient(135deg, #F7941D 0%, #EA580C 100%); color: #ffffff !important; padding: 14px 32px; text-decoration: none; font-size: 16px; font-weight: 700; border-radius: 8px; box-shadow: 0 4px 14px rgba(247, 148, 29, 0.4); margin: 20px 0; }
-                .footer { padding: 20px; text-align: center; background: #f8fafc; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Your ${resourceType} is Ready</h1>
-                    <p style="margin: 8px 0 0; opacity: 0.9; font-size: 14px;">TGS Tech Info Knowledge Hub</p>
-                </div>
-                <div class="content">
-                    <h3 style="color: #0f172a; margin-top: 0;">Hi ${safeName},</h3>
-                    <p>Thank you for your interest! Your copy of <strong>${safeTitle}</strong> is ready for download.</p>
-                    
-                    ${downloadUrl ? `
-                    <div style="text-align: center; margin: 28px 0;">
-                        <a href="${downloadUrl}" class="btn" target="_blank" download>
-                            📥 Download ${resourceType} (PDF)
-                        </a>
-                        <p style="margin-top: 12px; font-size: 12px; color: #64748b;">
-                            If the button doesn't open, copy and paste this direct link into your browser:<br/>
-                            <a href="${downloadUrl}" style="color: #0AAEEF; word-break: break-all;">${downloadUrl}</a>
-                        </p>
-                    </div>
-                    ` : `
-                    <p style="padding: 14px 18px; background: #f0f9ff; border-left: 4px solid #0AAEEF; border-radius: 6px; font-size: 14px;">
-                        Access to <strong>${safeTitle}</strong> has been unlocked.
-                    </p>
-                    `}
+    const cleanDownloadUrl = downloadUrl && typeof downloadUrl === 'string' && downloadUrl.trim()
+        ? downloadUrl.trim()
+        : null;
 
-                    <p style="margin-top: 24px; font-size: 13px; color: #475569;">
-                        We hope this publication provides valuable insights for your research. If you have any questions or feedback, feel free to reach out to our team.
-                    </p>
+    const actionHtml = cleanDownloadUrl
+        ? `${emailButton({
+              href: cleanDownloadUrl,
+              text: `Download ${resourceType} (PDF)`,
+              bgColor: BRAND.orange,
+              borderColor: BRAND.orangeDark,
+              width: 260,
+              marginTop: 22,
+              marginBottom: 14
+          })}
+          ${emailFallbackLink({ href: cleanDownloadUrl })}`
+        : emailInfoBox({
+            html: `<p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.navy};">Access to <strong>${safeTitle}</strong> has been unlocked.</p>`,
+            bgColor: '#F0F9FF',
+            borderColor: '#BAE6FD',
+            accentColor: BRAND.blue
+        });
 
-                    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">
-                        <p style="margin: 2px 0;"><strong>Editorial & Insights Team</strong></p>
-                        <p style="margin: 2px 0;">TGS Tech Info</p>
-                        <p style="margin: 2px 0;"><a href="${getPublicUrl()}" style="color: #0AAEEF; text-decoration: none;">tgstechinfo.com</a></p>
-                    </div>
-                </div>
-                <div class="footer">
-                    <p style="margin: 0;">© ${new Date().getFullYear()} TGS Tech Info. All rights reserved.</p>
-                    <p style="margin-top: 6px; font-size: 11px; color: #94a3b8;">
-                        This email was sent to deliver the content requested on <a href="${getPublicUrl()}" style="color: #0AAEEF; text-decoration: none;">tgstechinfo.com</a>.
-                    </p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
+    const bodyHtml = `
+      <h2 style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:19px;font-weight:bold;color:${BRAND.slate900};">Hi ${safeName},</h2>
+      <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">Thank you for your interest! Your copy of <strong>${safeTitle}</strong> is ready.</p>
+      ${actionHtml}
+      <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:13px;line-height:1.6;color:${BRAND.slate600};">We hope this publication provides valuable insights for your research. If you have any questions or feedback, feel free to reply or contact us at <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">info@tgstechinfo.com</a>.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:22px;border-top:1px solid ${BRAND.slate200};">
+        <tr>
+          <td style="padding-top:16px;font-family:${BRAND.fontStack};font-size:13px;line-height:1.6;color:${BRAND.slate500};">
+            <strong style="color:${BRAND.slate900};">Editorial &amp; Insights Team</strong><br />
+            TGS Tech Info &ndash; <a href="${escapeHtml(publicUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:none;">tgstechinfo.com</a>
+          </td>
+        </tr>
+      </table>`;
+
+    return buildEmailShell({
+        title: `Your ${resourceType} is Ready - TGS Tech Info`,
+        preheader: `Your copy of ${contentTitle || 'the requested resource'} is ready to download.`,
+        headerTitle: `Your ${resourceType} is Ready`,
+        headerSubtitle: 'TGS Tech Info Knowledge Hub',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: `This email was sent to deliver the content you requested on <a href="${escapeHtml(publicUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+        }
+    });
 };
 
+// Template for notifying admin about a new chatbot query
 const chatbotQueryAdminTemplate = (email, query, submittedAt) => {
-    const safeEmail = escapeHtml(email);
-    const safeQuery = escapeHtml(query);
-    const safeSubmittedAt = escapeHtml(submittedAt);
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background: linear-gradient(135deg, #F7941D 0%, #E67E00 100%); color: white; padding: 20px; text-align: center; }
-                .content { padding: 30px; background: #f5f5f5; }
-                .query-box { background: white; padding: 20px; border-left: 4px solid #F7941D; margin: 20px 0; }
-                .footer { padding: 20px; text-align: center; background: #e0e0e0; }
-                .label { font-weight: bold; color: #666; }
-                .status { display: inline-block; padding: 5px 10px; background: #fff3cd; color: #856404; border-radius: 4px; font-weight: bold; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h2>New Chatbot Query Received</h2>
-                </div>
-                <div class="content">
-                    <p>A new chatbot query has been submitted.</p>
-                   
-                    <div class="query-box">
-                        <p class="label">User Email:</p>
-                        <p>${safeEmail}</p>
-                       
-                        <p class="label" style="margin-top: 15px;">User Query:</p>
-                        <p style="font-style: italic;">"${safeQuery}"</p>
-                       
-                        <p class="label" style="margin-top: 15px;">Submitted At:</p>
-                        <p>${safeSubmittedAt}</p>
-                       
-                        <p class="label" style="margin-top: 15px;">Status:</p>
-                        <p><span class="status">Pending</span></p>
-                    </div>
-                   
-                    <p>Please log in to the Admin Panel to review and respond.</p>
-                   
-                    <p>Regards,</p>
-                    <p><strong>TGS Tech Info Team</strong></p>
-                </div>
-                <div class="footer">
-                    <p>© 2024 TGS Tech Info. All rights reserved.</p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
+    const publicUrl = getPublicUrl();
+    const safeEmail = escapeHtml(email || '');
+    const safeQuery = escapeHtml(query || '').replace(/\n/g, '<br />');
+    const safeSubmittedAt = escapeHtml(submittedAt || new Date().toLocaleString());
+
+    const bodyHtml = `
+      ${emailBadge({ text: 'Pending Review', bgColor: '#FEF3C7', textColor: '#92400E', borderColor: '#FDE68A' })}
+      <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">A new chatbot query has been submitted on <strong>TGS Tech Info</strong>.</p>
+      ${emailDetailsTable({
+          rows: [
+              { label: 'User Email', value: `<a href="mailto:${safeEmail}" style="color:${BRAND.blue};text-decoration:underline;">${safeEmail}</a>`, raw: true },
+              { label: 'Submitted At', value: safeSubmittedAt },
+              { label: 'Status', value: '<span style="color:#92400E;font-weight:bold;">Pending</span>', raw: true }
+          ]
+      })}
+      ${emailInfoBox({
+          html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:${BRAND.slate500};">User Query</p>
+                 <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;font-style:italic;line-height:1.6;color:${BRAND.slate900};">&ldquo;${safeQuery}&rdquo;</p>`,
+          bgColor: BRAND.slate50,
+          borderColor: BRAND.slate200,
+          accentColor: BRAND.orange
+      })}
+      ${emailButton({
+          href: `${publicUrl}/admin`,
+          text: 'Open Admin Panel',
+          bgColor: BRAND.orange,
+          borderColor: BRAND.orangeDark,
+          width: 220
+      })}
+      <p style="margin:10px 0 0 0;font-family:${BRAND.fontStack};font-size:13px;line-height:1.6;color:${BRAND.slate500};">Regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong></p>`;
+
+    return buildEmailShell({
+        title: 'New Chatbot Query Received',
+        preheader: `New chatbot query from ${email || 'a visitor'}.`,
+        headerTitle: 'New Chatbot Query Received',
+        headerSubtitle: 'Admin Notification',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: 'Automated administrative notification from the TGS Tech Info platform.'
+        }
+    });
 };
 
 // Template for notifying admin when a new user registers
 const userRegistrationAdminTemplate = (userData, meta = {}) => {
+    const publicUrl = getPublicUrl();
     const safeFirstName = escapeHtml(userData.first_name || '');
     const safeLastName = escapeHtml(userData.last_name || '');
     const fullName = `${safeFirstName} ${safeLastName}`.trim() || 'Not provided';
@@ -829,140 +832,85 @@ const userRegistrationAdminTemplate = (userData, meta = {}) => {
     const safeIp = escapeHtml(meta.ip || 'Unknown');
     const safeDevice = escapeHtml(meta.device || 'Unknown');
     const registeredAt = escapeHtml(meta.registeredAt || new Date().toLocaleString());
-    const adminUrl = escapeHtml(meta.adminUrl || 'https://tgstechinfo.com/admin/users');
+    const adminUrl = meta.adminUrl || `${publicUrl}/admin/users`;
 
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; background-color: #f1f5f9; margin: 0; padding: 0; }
-                .container { max-width: 600px; margin: 20px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
-                .header { background: linear-gradient(135deg, #F7941D 0%, #E67E00 100%); color: #ffffff; padding: 25px 20px; text-align: center; }
-                .header h2 { margin: 0; font-size: 22px; font-weight: 700; color: #ffffff; }
-                .content { padding: 30px 25px; }
-                .badge { display: inline-block; padding: 4px 12px; background: #FEF3C7; color: #92400E; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 15px; }
-                .info-table { width: 100%; border-collapse: collapse; margin: 20px 0; background: #f8fafc; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; }
-                .info-table td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
-                .info-table tr:last-child td { border-bottom: none; }
-                .info-table .label { font-weight: 600; color: #64748b; width: 35%; }
-                .info-table .value { color: #0f172a; font-weight: 500; }
-                .btn { display: inline-block; padding: 12px 24px; background: #F7941D; color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; text-align: center; }
-                .footer { padding: 18px 20px; text-align: center; background: #f8fafc; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h2>🎉 New User Registration Alert</h2>
-                </div>
-                <div class="content">
-                    <span class="badge">New Signup</span>
-                    <p style="margin: 0 0 16px 0; font-size: 15px; color: #334155;">
-                        A new user has just registered an account on <strong>TGSTechInfo</strong>. Below are the registered account details:
-                    </p>
-                    
-                    <table class="info-table">
-                        <tr>
-                            <td class="label">Full Name:</td>
-                            <td class="value"><strong>${fullName}</strong></td>
-                        </tr>
-                        <tr>
-                            <td class="label">Email Address:</td>
-                            <td class="value"><a href="mailto:${safeEmail}" style="color: #F7941D; text-decoration: none;">${safeEmail}</a></td>
-                        </tr>
-                        <tr>
-                            <td class="label">Job Title:</td>
-                            <td class="value">${safeJobTitle}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Company:</td>
-                            <td class="value">${safeCompany}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Country:</td>
-                            <td class="value">${safeCountry}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Phone:</td>
-                            <td class="value">${safePhone}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Registered At:</td>
-                            <td class="value">${registeredAt}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Device & Browser:</td>
-                            <td class="value">${safeDevice}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">IP Address:</td>
-                            <td class="value">${safeIp}</td>
-                        </tr>
-                    </table>
+    const bodyHtml = `
+      ${emailBadge({ text: 'New Signup', bgColor: '#FEF3C7', textColor: '#92400E', borderColor: '#FDE68A' })}
+      <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">A new user has just registered an account on <strong>TGS Tech Info</strong>. Below are the registered account details:</p>
+      ${emailDetailsTable({
+          rows: [
+              { label: 'Full Name', value: `<strong>${fullName}</strong>`, raw: true },
+              { label: 'Email Address', value: `<a href="mailto:${safeEmail}" style="color:${BRAND.blue};text-decoration:underline;">${safeEmail}</a>`, raw: true },
+              { label: 'Job Title', value: safeJobTitle },
+              { label: 'Company', value: safeCompany },
+              { label: 'Country', value: safeCountry },
+              { label: 'Phone', value: safePhone },
+              { label: 'Registered At', value: registeredAt },
+              { label: 'Device & Browser', value: safeDevice },
+              { label: 'IP Address', value: safeIp }
+          ]
+      })}
+      ${emailButton({
+          href: adminUrl,
+          text: 'Manage User in Admin Panel',
+          bgColor: BRAND.orange,
+          borderColor: BRAND.orangeDark,
+          width: 260
+      })}`;
 
-                    <div style="text-align: center; margin-top: 25px;">
-                        <a href="${adminUrl}" class="btn" target="_blank" style="color: #ffffff;">Manage User in Admin Panel →</a>
-                    </div>
-                </div>
-                <div class="footer">
-                    <p style="margin: 0;">This is an automated administrative notification from TGSTechInfo Platform.</p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
+    return buildEmailShell({
+        title: 'New User Registration Alert',
+        preheader: `${fullName} (${userData.email || ''}) just registered on TGS Tech Info.`,
+        headerTitle: 'New User Registration Alert',
+        headerSubtitle: 'Admin Platform Alert',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: 'Automated administrative notification from the TGS Tech Info platform.'
+        }
+    });
 };
 
-// Template for admin response to user
+// Template for admin response to user chatbot query
 const chatbotQueryResponseTemplate = (query, adminResponse) => {
-    const safeQuery = escapeHtml(query);
-    const safeAdminResponse = escapeHtml(adminResponse);
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background: linear-gradient(135deg, #F7941D 0%, #E67E00 100%); color: white; padding: 20px; text-align: center; }
-                .content { padding: 30px; background: #f5f5f5; }
-                .query-box { background: white; padding: 20px; border-left: 4px solid #F7941D; margin: 20px 0; }
-                .response-box { background: #e8f5e9; padding: 20px; border-left: 4px solid #4caf50; margin: 20px 0; }
-                .footer { padding: 20px; text-align: center; background: #e0e0e0; }
-                .label { font-weight: bold; color: #666; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h2>🤖 Response to Your Chatbot Query</h2>
-                </div>
-                <div class="content">
-                    <p>Thank you for your question through our website chatbot. Our team has reviewed your query and provided a response below.</p>
-                   
-                    <div class="query-box">
-                        <p class="label">Your Question:</p>
-                        <p style="font-style: italic;">"${safeQuery}"</p>
-                    </div>
-                   
-                    <div class="response-box">
-                        <p class="label">Our Response:</p>
-                        <p>${safeAdminResponse}</p>
-                    </div>
-                   
-                    <p>If you have any further questions, please don't hesitate to reach out through our chatbot or contact form.</p>
-                   
-                    <p>Regards,</p>
-                    <p><strong>TGS Tech Info Team</strong></p>
-                </div>
-                <div class="footer">
-                    <p>© 2024 TGS Tech Info. All rights reserved.</p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
+    const publicUrl = getPublicUrl();
+    const safeQuery = escapeHtml(query || '').replace(/\n/g, '<br />');
+    const safeAdminResponse = escapeHtml(adminResponse || '').replace(/\n/g, '<br />');
+
+    const bodyHtml = `
+      <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">Thank you for your question through our website chatbot. Our team has reviewed your query and provided a response below.</p>
+      ${emailInfoBox({
+          html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:${BRAND.slate500};">Your Question</p>
+                 <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;font-style:italic;line-height:1.6;color:${BRAND.slate900};">&ldquo;${safeQuery}&rdquo;</p>`,
+          bgColor: BRAND.slate50,
+          borderColor: BRAND.slate200,
+          accentColor: BRAND.orange
+      })}
+      ${emailInfoBox({
+          html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:#166534;">Our Response</p>
+                 <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:#14532D;">${safeAdminResponse}</p>`,
+          bgColor: '#F0FDF4',
+          borderColor: '#BBF7D0',
+          accentColor: BRAND.green
+      })}
+      <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate600};">If you have any further questions, feel free to reply or reach out at <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">info@tgstechinfo.com</a>.</p>
+      <p style="margin:20px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate700};">Regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong></p>`;
+
+    return buildEmailShell({
+        title: 'Response to Your Chatbot Query',
+        preheader: 'Our team has responded to your question on TGS Tech Info.',
+        headerTitle: 'Response to Your Query',
+        headerSubtitle: 'TGS Tech Info Support Desk',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: `This email was sent in response to your inquiry on <a href="${escapeHtml(publicUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+        }
+    });
 };
 
 /**
@@ -1070,20 +1018,21 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
             );
         }
 
-        // Ensure company logo is ALWAYS rendered in all email templates using verified static asset
+        // Ensure company logo is ALWAYS rendered in all email templates using verified public HTTPS asset
         const logoHtml = buildLogoHtml(publicUrl);
-        const logoUrl = `${publicUrl}/logo.jpg`;
+        const logoUrl = resolveEmailLogoUrl(publicUrl);
 
         renderedHtml = renderedHtml
             .replace(/\{\{website_logo_html\}\}/gi, logoHtml)
-            .replace(/\{\{website_logo_img\}\}/gi, `<img src="${logoUrl}" alt="TGS Tech Info" width="170" style="max-width:170px;height:auto;display:block;margin:0 auto;border-radius:6px;border:none;outline:none;" border="0" />`)
+            .replace(/\{\{website_logo_img\}\}/gi, `<img src="${logoUrl}" alt="TGS Tech Info" title="TGS Tech Info" width="160" border="0" style="display:block;width:160px;max-width:100%;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;border-radius:6px;" />`)
             .replace(/\{\{website_logo\}\}/gi, logoUrl)
             .replace(/\{\{logo\}\}/gi, logoUrl);
 
-        // Also normalize any old paths to verified logo.jpg
+        // Also normalize any old or localhost paths to verified public HTTPS logo.jpg
         renderedHtml = renderedHtml.replace(/cid:tgs_company_logo/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/https?:\/\/[^\s"']+\/uploads\/branding\/logo\.png/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/\/uploads\/branding\/logo\.png/gi, logoUrl);
+        renderedHtml = renderedHtml.replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/logo\.(?:jpg|jpeg|png)/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/https?:\/\/[^\s"']+\/logo\.png/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/\/logo\.png/gi, logoUrl);
 
@@ -1095,11 +1044,12 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
         // Ensure support email is always clearly attached when reaching out to support team is mentioned
         renderedHtml = renderedHtml.replace(
             /(feel free to reach out to our support team)(?!\s*at|\s*<a)/gi,
-            '$1 at <a href="mailto:info@tgstechinfo.com" style="color: #F7941D; font-weight: bold; text-decoration: none;">info@tgstechinfo.com</a>'
+            '$1 at <a href="mailto:info@tgstechinfo.com" style="color: #F7941D; font-weight: bold; text-decoration: underline;">info@tgstechinfo.com</a>'
         );
 
         const hasLogoPlaceholder = /\{\{(website_logo_html|website_logo_img|website_logo|logo)\}\}/i.test(template.html_body);
-        if (!hasLogoPlaceholder && !renderedHtml.includes('/logo.jpg')) {
+        const alreadyHasLogo = /\/logo\.jpg/i.test(renderedHtml) || /data-email-v2=/i.test(renderedHtml);
+        if (!hasLogoPlaceholder && !alreadyHasLogo && template.include_logo !== 0) {
             if (renderedHtml.includes('class="header"') || renderedHtml.includes("class='header'")) {
                 renderedHtml = renderedHtml.replace(/(<div[^>]*class=["']header["'][^>]*>)/i, `$1\n${logoHtml}`);
             } else if (renderedHtml.includes('class="container"') || renderedHtml.includes("class='container'")) {
@@ -1117,6 +1067,7 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
             'content_submitted',
             'content_approved',
             'content_rejected',
+            'content_published',
             'case_study_download',
             'case_study_access',
             'download',
@@ -1130,7 +1081,11 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
         const isTransactional = options.isTransactional !== undefined
             ? Boolean(options.isTransactional)
             : transactionalTypes.includes(templateType);
-        const result = await sendEmail(to, renderedSubject, renderedHtml, { ...options, isTransactional });
+        const result = await sendEmail(to, renderedSubject, renderedHtml, {
+            ...options,
+            isTransactional,
+            includeLogo: options.includeLogo !== undefined ? options.includeLogo : template.include_logo !== 0
+        });
         return result;
     } catch (error) {
         console.error('Error sending templated email:', error);

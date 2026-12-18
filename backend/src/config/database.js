@@ -64,6 +64,26 @@ const testConnection = async (retries = 15, delay = 3000) => {
                        OR subject LIKE '%Inquiry Received%'
                 `);
 
+                // Auto-upgrade legacy <style>-only email templates to cross-client bulletproof v2 layout
+                // Only upgrades rows missing the data-email-v2="1" marker so future admin edits are preserved.
+                try {
+                    const { getDefaultEmailTemplates } = require('../utils/defaultEmailTemplates');
+                    const defaults = getDefaultEmailTemplates();
+                    for (const tpl of defaults) {
+                        const [res] = await conn.query(
+                            `UPDATE email_templates
+                             SET html_body = ?, include_logo = 1, updated_at = CURRENT_TIMESTAMP
+                             WHERE template_type = ? AND (html_body IS NULL OR html_body NOT LIKE '%data-email-v2="1"%')`,
+                            [tpl.html_body, tpl.template_type]
+                        );
+                        if (res && res.affectedRows > 0) {
+                            console.log(`✅ Auto-upgraded email template [${tpl.template_type}] to cross-client v2 layout`);
+                        }
+                    }
+                } catch (tplErr) {
+                    console.warn('⚠️ Note on email template v2 auto-upgrade:', tplErr.message);
+                }
+
                 // Ensure users table has avatar, bio, phone, and social media columns for user & author profiles
                 try {
                     await conn.query('ALTER TABLE users ADD COLUMN avatar VARCHAR(500) DEFAULT NULL');

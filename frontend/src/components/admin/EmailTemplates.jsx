@@ -265,41 +265,62 @@ const EmailTemplates = () => {
   };
 
   const renderPreviewHtml = async (template) => {
-    let html = template.html_body;
+    let html = template.html_body || '';
+    const fallbackLogoUrl = 'https://tgstechinfo.com/logo.jpg';
+    const hasStaticLogo = /\/logo\.jpg/i.test(html);
+
     if (template.include_logo) {
+      let logoUrl = fallbackLogoUrl;
       try {
         const response = await fetch('/api/site-settings');
         const data = await response.json();
         const settings = data.settings;
-        const logoUrl = settings?.website_main_logo || settings?.website_logo || '';
-        
-        if (logoUrl) {
-          const logoHtml = `<div style="text-align:center;margin-bottom:15px;"><img src="${logoUrl}" alt="Company Logo" style="max-width:150px;height:auto;display:block;margin:0 auto;" /></div>`;
-          html = html
-            .replace(/\{\{website_logo_html\}\}/g, logoHtml)
-            .replace(/\{\{website_logo_img\}\}/g, `<img src="${logoUrl}" alt="Company Logo" style="max-width:180px;height:auto;display:block;margin:0 auto;" />`)
-            .replace(/\{\{website_logo\}\}/g, logoUrl)
-            .replace(/\{\{logo\}\}/g, logoUrl);
-          
-          if (!/\{\{(website_logo_html|website_logo_img|website_logo|logo)\}\}/i.test(template.html_body)) {
-            html = `${logoHtml}${html}`;
-          }
+        const candidate = settings?.website_main_logo || settings?.website_logo || '';
+        if (candidate && /^https?:\/\//i.test(candidate)) {
+          logoUrl = candidate;
         }
       } catch (error) {}
+
+      const logoHtml = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 14px auto;border-collapse:collapse;"><tr><td align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:8px;padding:8px 16px;"><img src="${logoUrl}" alt="TGS Tech Info" width="160" border="0" style="display:block;width:160px;max-width:100%;height:auto;border:0;margin:0 auto;" /></td></tr></table>`;
+      html = html
+        .replace(/\{\{website_logo_html\}\}/gi, logoHtml)
+        .replace(/\{\{website_logo_img\}\}/gi, `<img src="${logoUrl}" alt="TGS Tech Info" width="160" border="0" style="display:block;width:160px;max-width:100%;height:auto;border:0;margin:0 auto;" />`)
+        .replace(/\{\{website_logo\}\}/gi, logoUrl)
+        .replace(/\{\{logo\}\}/gi, logoUrl);
+
+      if (!/\{\{(website_logo_html|website_logo_img|website_logo|logo)\}\}/i.test(template.html_body) && !hasStaticLogo) {
+        html = `${logoHtml}${html}`;
+      }
     } else {
       html = html
-        .replace(/\{\{website_logo_html\}\}/g, '')
-        .replace(/\{\{website_logo_img\}\}/g, '')
-        .replace(/\{\{website_logo\}\}/g, '')
-        .replace(/\{\{logo\}\}/g, '');
+        .replace(/\{\{website_logo_html\}\}/gi, '')
+        .replace(/\{\{website_logo_img\}\}/gi, '')
+        .replace(/\{\{website_logo\}\}/gi, '')
+        .replace(/\{\{logo\}\}/gi, '');
     }
-    
+
     return html
-      .replace(/\{\{first_name\}\}/g, 'John')
-      .replace(/\{\{last_name\}\}/g, 'Doe')
-      .replace(/\{\{email\}\}/g, 'john.doe@example.com')
-      .replace(/\{\{site_name\}\}/g, 'TgsTechInfo')
-      .replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
+      .replace(/\{\{name\}\}/gi, 'John Doe')
+      .replace(/\{\{first_name\}\}/gi, 'John')
+      .replace(/\{\{last_name\}\}/gi, 'Doe')
+      .replace(/\{\{email\}\}/gi, 'john.doe@example.com')
+      .replace(/\{\{title\}\}/gi, 'Enterprise AI Transformation Guide')
+      .replace(/\{\{content_title\}\}/gi, 'Enterprise AI Transformation Guide')
+      .replace(/\{\{category\}\}/gi, 'Artificial Intelligence')
+      .replace(/\{\{submitted_date\}\}/gi, new Date().toLocaleDateString())
+      .replace(/\{\{approved_date\}\}/gi, new Date().toLocaleDateString())
+      .replace(/\{\{published_date\}\}/gi, new Date().toLocaleDateString())
+      .replace(/\{\{reviewed_date\}\}/gi, new Date().toLocaleDateString())
+      .replace(/\{\{feedback\}\}/gi, 'Please expand the ROI metrics section with a brief summary table.')
+      .replace(/\{\{login_url\}\}/gi, 'https://tgstechinfo.com/login')
+      .replace(/\{\{dashboard_url\}\}/gi, 'https://tgstechinfo.com/user-dashboard')
+      .replace(/\{\{article_url\}\}/gi, 'https://tgstechinfo.com/article/ai/enterprise-ai-guide')
+      .replace(/\{\{download_url\}\}/gi, 'https://tgstechinfo.com/uploads/sample-case-study.pdf')
+      .replace(/\{\{reset_url\}\}/gi, 'https://tgstechinfo.com/reset-password?token=sample-token')
+      .replace(/\{\{unsubscribe_url\}\}/gi, 'https://tgstechinfo.com/unsubscribe')
+      .replace(/\{\{site_url\}\}/gi, 'https://tgstechinfo.com')
+      .replace(/\{\{site_name\}\}/gi, 'TGS Tech Info')
+      .replace(/\{\{year\}\}/gi, new Date().getFullYear().toString());
   };
 
   const filteredTemplates = templates.filter(template => {
@@ -704,8 +725,13 @@ const EmailTemplates = () => {
             {previewLoading ? (
               <div style={{ padding: 40, textAlign: 'center' }}>Rendering mailer preview...</div>
             ) : (
-              <div style={{ border: `1px solid ${D ? 'rgba(51, 65, 85, 0.6)' : 'rgba(226, 232, 240, 0.8)'}`, padding: 20, borderRadius: 10, background: '#FFF', color: '#111827', marginTop: 12 }}>
-                <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+              <div style={{ border: `1px solid ${D ? 'rgba(51, 65, 85, 0.6)' : 'rgba(226, 232, 240, 0.8)'}`, borderRadius: 10, background: '#F1F5F9', marginTop: 12, overflow: 'hidden' }}>
+                <iframe
+                  title={`Email Preview - ${viewingTemplate.template_name}`}
+                  srcDoc={previewHtml}
+                  sandbox=""
+                  style={{ width: '100%', height: 620, border: 'none', display: 'block', background: '#F1F5F9' }}
+                />
               </div>
             )}
           </Modal>

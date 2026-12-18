@@ -1,4 +1,15 @@
-const { sendEmail, escapeHtml, getWebsiteLogoUrl, buildLogoHtml, getPublicUrl } = require('../config/email');
+const { sendEmail, escapeHtml, getPublicUrl } = require('../config/email');
+const {
+    BRAND,
+    buildEmailShell,
+    emailButton,
+    emailInfoBox,
+    emailDetailsTable,
+    emailBadge,
+    emailFallbackLink,
+    resolveEmailLogoUrl,
+    resolveSiteUrl
+} = require('../utils/emailLayout');
 
 /**
  * Generate iCalendar (RFC 5545 .ics) content for an event
@@ -15,7 +26,7 @@ function generateIcsCalendar({ title, description, start_date, end_date, venue_n
     const uid = `event-${Date.now()}-${Math.random().toString(36).substring(2, 9)}@tgstechinfo.com`;
     const effectiveJoin = virtual_join_url || online_join_url || null;
     const location = (event_mode === 'online' || event_mode === 'hybrid')
-        ? (effectiveJoin || 'Online Virtual Meeting') 
+        ? (effectiveJoin || 'Online Virtual Meeting')
         : `${venue_name || ''}, ${venue_address || ''}`.trim().replace(/^,\s*|,\s*$/g, '');
 
     const cleanSummary = (title || 'TGS Tech Info Event').replace(/\r?\n/g, ' ');
@@ -51,10 +62,12 @@ function generateIcsCalendar({ title, description, start_date, end_date, venue_n
  * Send Event Registration Confirmation Email
  */
 async function sendEventConfirmationEmail({ attendee, event }) {
-    const publicUrl = getPublicUrl();
-    const eventUrl = `${publicUrl}/events/${event.slug}`;
-    const safeFirstName = escapeHtml(attendee.first_name);
-    const safeEventTitle = escapeHtml(event.title);
+    const publicUrl = resolveSiteUrl(getPublicUrl());
+    const logoUrl = resolveEmailLogoUrl(publicUrl);
+    const eventUrl = `${publicUrl}/events/${encodeURIComponent(event.slug || '')}`;
+    const safeFirstName = escapeHtml(attendee.first_name || 'Guest');
+    const safeEventTitle = escapeHtml(event.title || 'TGS Tech Info Event');
+    const safeTicketCode = escapeHtml(attendee.registration_code || 'CONFIRMED');
     const safeSpeaker = event.speaker_name ? escapeHtml(event.speaker_name) : null;
     const safeSpeakerRole = event.speaker_role ? escapeHtml(event.speaker_role) : '';
     const safeSpeakerCompany = event.speaker_company ? escapeHtml(event.speaker_company) : '';
@@ -71,108 +84,114 @@ async function sendEventConfirmationEmail({ attendee, event }) {
 
     const isOnline = event.event_mode === 'online' || event.event_mode === 'hybrid';
     const isOffline = event.event_mode === 'offline' || event.event_mode === 'hybrid';
-    const virtualJoinUrl = event.virtual_join_url || event.online_join_url || null;
+    const rawJoinUrl = event.virtual_join_url || event.online_join_url || null;
+    const virtualJoinUrl = rawJoinUrl
+        ? (rawJoinUrl.startsWith('http') ? rawJoinUrl : `https://${rawJoinUrl}`)
+        : null;
 
-    // Fetch site logo
-    const logoData = await getWebsiteLogoUrl();
-    const logoHtml = buildLogoHtml(logoData);
+    const detailsRows = [
+        { label: 'Date & Time', value: startDateFormatted },
+        { label: 'Mode', value: `${event.event_mode || 'Online'} (${event.event_type || 'Event'})` }
+    ];
+    if (isOnline && event.online_platform) {
+        detailsRows.push({ label: 'Platform', value: event.online_platform });
+    }
+    if (isOffline && event.venue_name) {
+        detailsRows.push({
+            label: 'Venue',
+            value: `${event.venue_name}${event.venue_address ? `, ${event.venue_address}` : ''}`
+        });
+    }
+    if (safeSpeaker) {
+        const roleInfo = safeSpeakerRole ? ` (${safeSpeakerRole}${safeSpeakerCompany ? `, ${safeSpeakerCompany}` : ''})` : '';
+        detailsRows.push({ label: 'Keynote Speaker', value: `${safeSpeaker}${roleInfo}`, raw: true });
+    }
 
-    const emailHtml = `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; margin: 0; padding: 0; background-color: #f1f5f9; }
-            .container { max-width: 620px; margin: 24px auto; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
-            .header-banner { background: linear-gradient(135deg, #0B1F4D 0%, #1e3a8a 100%); color: #ffffff; padding: 36px 30px; text-align: center; }
-            .badge-confirmed { display: inline-block; background: #10b981; color: #ffffff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 14px; border-radius: 20px; margin-bottom: 12px; }
-            .content { padding: 32px 30px; }
-            .ticket-card { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 20px; margin: 24px 0; }
-            .ticket-code { font-family: monospace; font-size: 20px; font-weight: bold; color: #0284c7; letter-spacing: 0.1em; background: #e0f2fe; padding: 6px 14px; border-radius: 8px; display: inline-block; margin-top: 6px; }
-            .info-grid { display: table; width: 100%; margin: 18px 0; }
-            .info-row { display: table-row; }
-            .info-label { display: table-cell; padding: 6px 0; font-weight: 600; color: #64748b; font-size: 13px; width: 130px; }
-            .info-value { display: table-cell; padding: 6px 0; color: #0f172a; font-weight: 600; font-size: 14px; }
-            .join-btn { display: inline-block; background: linear-gradient(135deg, #F7941D 0%, #EA580C 100%); color: #ffffff !important; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 700; font-size: 15px; margin: 15px 0 20px; box-shadow: 0 4px 14px rgba(247, 148, 29, 0.4); text-align: center; }
-            .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 30px; text-align: center; font-size: 12px; color: #64748b; }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            ${logoHtml}
-            <div class="header-banner">
-                <span class="badge-confirmed">✓ Registration Confirmed</span>
-                <h1 style="margin: 0; font-size: 22px; line-height: 1.3;">${safeEventTitle}</h1>
-            </div>
-            <div class="content">
-                <p style="font-size: 16px; margin-top: 0;">Hi <strong>${safeFirstName}</strong>,</p>
-                <p>Thank you for registering for our upcoming event! Your registration is officially confirmed. Please save the details below:</p>
+    const actionHtml = isOnline && virtualJoinUrl
+        ? `${emailButton({
+              href: virtualJoinUrl,
+              text: 'Join Event',
+              bgColor: BRAND.orange,
+              borderColor: BRAND.orangeDark,
+              width: 220,
+              marginTop: 18,
+              marginBottom: 12
+          })}
+          ${emailFallbackLink({ href: virtualJoinUrl, label: 'Direct Join Link:' })}`
+        : emailButton({
+            href: eventUrl,
+            text: 'View Event Details & Agenda',
+            bgColor: BRAND.orange,
+            borderColor: BRAND.orangeDark,
+            width: 260,
+            marginTop: 18,
+            marginBottom: 12
+        });
 
-                <div class="ticket-card">
-                    <div style="font-size: 12px; text-transform: uppercase; color: #64748b; font-weight: 700;">Your Registration Ticket Code</div>
-                    <div class="ticket-code">${attendee.registration_code}</div>
+    const bodyHtml = `
+      ${emailBadge({
+          text: 'Registration Confirmed',
+          bgColor: '#DCFCE7',
+          textColor: '#166534',
+          borderColor: '#BBF7D0'
+      })}
 
-                    <div class="info-grid">
-                        <div class="info-row">
-                            <div class="info-label">🗓️ Date & Time:</div>
-                            <div class="info-value">${startDateFormatted}</div>
-                        </div>
-                        <div class="info-row">
-                            <div class="info-label">📍 Mode:</div>
-                            <div class="info-value" style="text-transform: capitalize;">${event.event_mode} (${event.event_type})</div>
-                        </div>
-                        ${isOnline && event.online_platform ? `
-                        <div class="info-row">
-                            <div class="info-label">💻 Platform:</div>
-                            <div class="info-value">${escapeHtml(event.online_platform)}</div>
-                        </div>` : ''}
-                        ${isOffline && event.venue_name ? `
-                        <div class="info-row">
-                            <div class="info-label">🏢 Venue:</div>
-                            <div class="info-value">${escapeHtml(event.venue_name)}${event.venue_address ? `, ${escapeHtml(event.venue_address)}` : ''}</div>
-                        </div>` : ''}
-                        ${safeSpeaker ? `
-                        <div class="info-row">
-                            <div class="info-label">🎤 Keynote Speaker:</div>
-                            <div class="info-value">${safeSpeaker} ${safeSpeakerRole ? `(${safeSpeakerRole}${safeSpeakerCompany ? `, ${safeSpeakerCompany}` : ''})` : ''}</div>
-                        </div>` : ''}
-                    </div>
+      <p style="margin:0 0 12px 0;font-family:${BRAND.fontStack};font-size:16px;line-height:1.5;color:${BRAND.slate900};">Hi <strong>${safeFirstName}</strong>,</p>
+      <p style="margin:0 0 18px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">Thank you for registering for our upcoming event! Your registration is officially confirmed. Please save the details below:</p>
 
-                    ${isOnline && virtualJoinUrl ? `
-                    <div style="text-align: center; margin-top: 15px;">
-                        <a href="${virtualJoinUrl}" target="_blank" class="join-btn">🚀 Join Event</a>
-                        <div style="font-size: 12px; color: #64748b;">Direct Link: <a href="${virtualJoinUrl}" style="color: #0284c7;">${virtualJoinUrl}</a></div>
-                    </div>` : `
-                    <div style="text-align: center; margin-top: 15px;">
-                        <a href="${eventUrl}" target="_blank" class="join-btn">View Event Details & Agenda</a>
-                    </div>`}
-                </div>
+      ${emailInfoBox({
+          html: `<p style="margin:0 0 8px 0;font-family:${BRAND.fontStack};font-size:11.5px;font-weight:bold;text-transform:uppercase;letter-spacing:0.7px;color:${BRAND.slate500};text-align:center;">Your Registration Ticket Code</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;border-collapse:collapse;">
+            <tr>
+              <td align="center" bgcolor="#E0F2FE" style="background-color:#E0F2FE;border:1px solid #BAE6FD;border-radius:6px;padding:8px 18px;font-family:'Courier New',Courier,monospace;font-size:20px;font-weight:bold;letter-spacing:2px;color:#0369A1;">
+                ${safeTicketCode}
+              </td>
+            </tr>
+          </table>`,
+          bgColor: BRAND.slate50,
+          borderColor: BRAND.slate300,
+          accentColor: null,
+          marginTop: 0,
+          marginBottom: 16
+      })}
 
-                <div style="background: #eef2ff; border-left: 4px solid #6366f1; padding: 14px 16px; border-radius: 6px; font-size: 13px; color: #3730a3; margin-bottom: 20px;">
-                    <strong>📎 Calendar Invite Attached:</strong> We have attached an official <code>.ics</code> calendar file to this email. Open it to add this event directly to your Google, Apple, or Outlook calendar with auto-reminders!
-                </div>
+      ${emailDetailsTable({ rows: detailsRows, marginTop: 0, marginBottom: 18 })}
 
-                <p style="font-size: 14px; color: #475569;">
-                    If you have any questions or need assistance prior to the event, please reply directly to this email or reach us at <a href="mailto:support@tgstechinfo.com" style="color: #0284c7;">support@tgstechinfo.com</a>.
-                </p>
+      ${actionHtml}
 
-                <p style="font-size: 14px; color: #475569; margin-bottom: 0;">
-                    Looking forward to hosting you!<br>
-                    <strong>TGS Tech Info Events Team</strong>
-                </p>
-            </div>
-            <div class="footer">
-                <p style="margin: 0 0 6px;">© ${new Date().getFullYear()} TGS Tech Info. All rights reserved.</p>
-                <p style="margin: 0;">You received this email because you registered for ${safeEventTitle} on tgstechinfo.com.</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    `;
+      ${emailInfoBox({
+          html: `<p style="margin:0;font-family:${BRAND.fontStack};font-size:13px;line-height:1.55;color:#3730A3;"><strong>Calendar Invite Attached:</strong> We have attached an official <strong>.ics</strong> calendar file to this email. Open it to add this event directly to Google, Apple, or Outlook Calendar with auto-reminders.</p>`,
+          bgColor: '#EEF2FF',
+          borderColor: '#C7D2FE',
+          accentColor: '#4F46E5',
+          marginTop: 10,
+          marginBottom: 20
+      })}
 
-    // Generate .ics attachment
+      <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate600};">
+        If you have any questions prior to the event, please reply directly to this email or reach us at <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">info@tgstechinfo.com</a>.
+      </p>
+      <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate700};">
+        Looking forward to hosting you!<br />
+        <strong style="color:${BRAND.slate900};">TGS Tech Info Events Team</strong>
+      </p>`;
+
+    const emailHtml = buildEmailShell({
+        title: `Confirmed: ${event.title}`,
+        preheader: `Your registration for ${event.title} is confirmed [${attendee.registration_code}].`,
+        headerTitle: safeEventTitle,
+        headerSubtitle: 'Event Registration Confirmed',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        logoUrl,
+        isTemplatePlaceholder: true,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: `You received this email because you registered for <strong>${safeEventTitle}</strong> on <a href="${escapeHtml(publicUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+        }
+    });
+
     const icsContent = generateIcsCalendar(event);
 
     return await sendEmail(
@@ -180,6 +199,7 @@ async function sendEventConfirmationEmail({ attendee, event }) {
         `Confirmed: Registration for ${event.title} [${attendee.registration_code}]`,
         emailHtml,
         {
+            isTransactional: true,
             attachments: [
                 {
                     filename: `${event.slug || 'event'}-invite.ics`,
@@ -195,11 +215,17 @@ async function sendEventConfirmationEmail({ attendee, event }) {
  * Send Automated Event Reminder Email (24h or 1h before)
  */
 async function sendEventReminderEmail({ attendee, event, timingLabel = 'Starting Soon' }) {
-    const publicUrl = getPublicUrl();
-    const eventUrl = `${publicUrl}/events/${event.slug}`;
-    const safeFirstName = escapeHtml(attendee.first_name);
-    const safeEventTitle = escapeHtml(event.title);
-    const virtualJoinUrl = event.virtual_join_url || event.online_join_url || null;
+    const publicUrl = resolveSiteUrl(getPublicUrl());
+    const logoUrl = resolveEmailLogoUrl(publicUrl);
+    const eventUrl = `${publicUrl}/events/${encodeURIComponent(event.slug || '')}`;
+    const safeFirstName = escapeHtml(attendee.first_name || 'Guest');
+    const safeEventTitle = escapeHtml(event.title || 'TGS Tech Info Event');
+    const safeTiming = escapeHtml(timingLabel);
+    const safeTicketCode = escapeHtml(attendee.registration_code || '');
+    const rawJoinUrl = event.virtual_join_url || event.online_join_url || null;
+    const virtualJoinUrl = rawJoinUrl
+        ? (rawJoinUrl.startsWith('http') ? rawJoinUrl : `https://${rawJoinUrl}`)
+        : null;
 
     const startDateFormatted = new Date(event.start_date).toLocaleString('en-US', {
         weekday: 'long',
@@ -211,63 +237,73 @@ async function sendEventReminderEmail({ attendee, event, timingLabel = 'Starting
     });
 
     const isOnline = event.event_mode === 'online' || event.event_mode === 'hybrid';
-    const logoData = await getWebsiteLogoUrl();
-    const logoHtml = buildLogoHtml(logoData);
 
-    const emailHtml = `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; background-color: #f1f5f9; margin: 0; padding: 0; }
-            .container { max-width: 600px; margin: 24px auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
-            .header { background: #0B1F4D; color: #ffffff; padding: 28px 24px; text-align: center; }
-            .content { padding: 28px 24px; }
-            .reminder-banner { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 12px 16px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; }
-            .btn { display: inline-block; background: #F7941D; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-weight: bold; margin: 15px 0; }
-            .footer { background: #f8fafc; padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            ${logoHtml}
-            <div class="header">
-                <h2 style="margin: 0; font-size: 20px;">⏰ Event Reminder: ${timingLabel}</h2>
-            </div>
-            <div class="content">
-                <div class="reminder-banner">
-                    🔔 Reminder: <strong>${safeEventTitle}</strong> is scheduled for ${startDateFormatted}.
-                </div>
+    const actionHtml = isOnline && virtualJoinUrl
+        ? `${emailButton({
+              href: virtualJoinUrl,
+              text: 'Join Event Now',
+              bgColor: BRAND.orange,
+              borderColor: BRAND.orangeDark,
+              width: 220,
+              marginTop: 18,
+              marginBottom: 12
+          })}
+          ${emailFallbackLink({ href: virtualJoinUrl, label: 'Direct Join Link:' })}`
+        : emailButton({
+            href: eventUrl,
+            text: 'View Event Details & Venue',
+            bgColor: BRAND.orange,
+            borderColor: BRAND.orangeDark,
+            width: 250,
+            marginTop: 18,
+            marginBottom: 12
+        });
 
-                <p>Hi <strong>${safeFirstName}</strong>,</p>
-                <p>This is a quick reminder that your registered session is right around the corner! Get ready with your questions and notes.</p>
+    const bodyHtml = `
+      ${emailInfoBox({
+          html: `<p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;font-weight:bold;color:#92400E;">Reminder: <strong>${safeEventTitle}</strong> is scheduled for ${escapeHtml(startDateFormatted)}.</p>`,
+          bgColor: '#FEF3C7',
+          borderColor: '#F59E0B',
+          accentColor: '#D97706',
+          marginTop: 0,
+          marginBottom: 20
+      })}
 
-                <p><strong>Your Ticket Code:</strong> <code>${attendee.registration_code}</code></p>
+      <p style="margin:0 0 12px 0;font-family:${BRAND.fontStack};font-size:15px;color:${BRAND.slate900};">Hi <strong>${safeFirstName}</strong>,</p>
+      <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">This is a quick reminder that your registered session is right around the corner! Get ready with your questions and notes.</p>
 
-                ${isOnline && virtualJoinUrl ? `
-                <div style="text-align: center; margin: 24px 0;">
-                    <a href="${virtualJoinUrl}" target="_blank" class="btn">🚀 Join Event</a>
-                    <div style="font-size: 12px; color: #64748b;">Link: ${virtualJoinUrl}</div>
-                </div>` : `
-                <div style="text-align: center; margin: 24px 0;">
-                    <a href="${eventUrl}" target="_blank" class="btn">View Event Details & Venue</a>
-                </div>`}
+      ${safeTicketCode ? emailDetailsTable({
+          rows: [
+              { label: 'Ticket Code', value: `<strong style="font-family:'Courier New',Courier,monospace;color:#0369A1;">${safeTicketCode}</strong>`, raw: true },
+              { label: 'Starts', value: startDateFormatted }
+          ]
+      }) : ''}
 
-                <p style="font-size: 13px; color: #64748b;">See you at the event!<br><strong>TGS Tech Info Team</strong></p>
-            </div>
-            <div class="footer">
-                © ${new Date().getFullYear()} TGS Tech Info. All rights reserved.
-            </div>
-        </div>
-    </body>
-    </html>
-    `;
+      ${actionHtml}
+
+      <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate500};">See you at the event!<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong></p>`;
+
+    const emailHtml = buildEmailShell({
+        title: `Event Reminder: ${timingLabel}`,
+        preheader: `Reminder: ${event.title} is starting soon.`,
+        headerTitle: `Event Reminder: ${safeTiming}`,
+        headerSubtitle: 'TGS Tech Info Events',
+        headerBgColor: BRAND.navy,
+        bodyHtml,
+        siteUrl: publicUrl,
+        logoUrl,
+        isTemplatePlaceholder: true,
+        footerOptions: {
+            siteUrl: publicUrl,
+            note: `Event reminder for your registration on <a href="${escapeHtml(publicUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+        }
+    });
 
     return await sendEmail(
         attendee.email,
         `Reminder [${timingLabel}]: ${event.title}`,
-        emailHtml
+        emailHtml,
+        { isTransactional: true }
     );
 }
 

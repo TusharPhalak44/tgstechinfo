@@ -55,46 +55,58 @@ exports.sendEditRequest = async (req, res) => {
         // Send email to content creator
         try {
             const creator = await User.findById(content.user_id);
-            const rawFrontend = process.env.SITE_URL || process.env.FRONTEND_URL || 'http://localhost:5173';
-            const frontendUrl = rawFrontend.split(',')[0].trim();
+            const { sendEmail, escapeHtml } = require('../config/email');
+            const { getFrontendUrl } = require('../utils/urlHelper');
+            const {
+                BRAND,
+                buildEmailShell,
+                emailButton,
+                emailInfoBox,
+                resolveSiteUrl,
+                resolveEmailLogoUrl
+            } = require('../utils/emailLayout');
+            const siteUrl = resolveSiteUrl(getFrontendUrl());
+            const logoUrl = resolveEmailLogoUrl(siteUrl);
+            const safeCreatorName = escapeHtml(`${creator.first_name || ''} ${creator.last_name || ''}`.trim() || 'Author');
+            const safeTitle = escapeHtml(content.title || 'Your content');
+            const safeComment = escapeHtml(admin_comment || 'No specific reason provided').replace(/\n/g, '<br />');
 
-            const { sendEmail } = require('../config/email');
-            const emailHtml = `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <style>
-                        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                        .header { background: #1a237e; color: white; padding: 20px; text-align: center; }
-                        .content { padding: 30px; background: #f5f5f5; }
-                        .footer { padding: 20px; text-align: center; background: #e0e0e0; }
-                    </style>
-                </head>
-                <body>
-                    <div class="container">
-                        <div class="header">
-                            <h2>Edit Request for Your Content</h2>
-                        </div>
-                        <div class="content">
-                            <h3>Hi ${creator.first_name} ${creator.last_name},</h3>
-                            <p>An admin has requested edits for your content: <strong>${content.title}</strong></p>
-                            <p><strong>Admin Comment:</strong> ${admin_comment || 'No specific reason provided'}</p>
-                            <p>Please log in to your dashboard to review and accept this edit request.</p>
-                            <p><a href="${frontendUrl}/dashboard" style="background: #1a237e; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Go to Dashboard</a></p>
-                            <br>
-                            <p>Regards,</p>
-                            <p><strong>TGS Tech Info Team</strong></p>
-                        </div>
-                        <div class="footer">
-                            <p>© ${new Date().getFullYear()} TGS Tech Info. All rights reserved.</p>
-                        </div>
-                    </div>
-                </body>
-                </html>
-            `;
-            
-            await sendEmail(creator.email, `Edit Request: ${content.title}`, emailHtml);
+            const bodyHtml = `
+              <h2 style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:19px;font-weight:bold;color:${BRAND.slate900};">Hi ${safeCreatorName},</h2>
+              <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">An admin has requested edits for your content: <strong>${safeTitle}</strong>.</p>
+              ${emailInfoBox({
+                  html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:${BRAND.slate500};">Admin Comment</p>
+                         <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate900};">${safeComment}</p>`,
+                  bgColor: '#FEF3C7',
+                  borderColor: '#FDE68A',
+                  accentColor: BRAND.orange
+              })}
+              <p style="margin:0 0 10px 0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate600};">Please log in to your dashboard to review and accept this edit request.</p>
+              ${emailButton({
+                  href: `${siteUrl}/dashboard`,
+                  text: 'Go to Dashboard',
+                  bgColor: BRAND.orange,
+                  borderColor: BRAND.orangeDark,
+                  width: 220
+              })}
+              <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.slate700};">Regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong></p>`;
+
+            const emailHtml = buildEmailShell({
+                title: `Edit Request: ${content.title}`,
+                preheader: `An admin requested edits for "${content.title}".`,
+                headerTitle: 'Edit Request for Your Content',
+                headerSubtitle: 'Editorial Review Desk',
+                headerBgColor: BRAND.navy,
+                bodyHtml,
+                siteUrl,
+                logoUrl,
+                footerOptions: {
+                    siteUrl,
+                    note: 'Automated editorial notification from tgstechinfo.com.'
+                }
+            });
+
+            await sendEmail(creator.email, `Edit Request: ${content.title}`, emailHtml, { isTransactional: true });
         } catch (e) {
             console.warn('Email failed:', e.message);
         }

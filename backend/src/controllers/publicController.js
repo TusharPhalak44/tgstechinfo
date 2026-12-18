@@ -8,6 +8,17 @@ const Download = require('../models/Download');
 const { pool } = require('../config/database');
 const { sendEmail, accessGrantEmailTemplate, subscriptionEmailTemplate, renderCaseStudyEmail, sendTemplatedEmail, escapeHtml, extractNameFromEmail } = require('../config/email');
 const { getFrontendUrl } = require('../utils/urlHelper');
+const {
+    BRAND,
+    buildEmailShell,
+    emailButton,
+    emailInfoBox,
+    emailDetailsTable,
+    emailBadge,
+    emailFallbackLink,
+    resolveEmailLogoUrl,
+    resolveSiteUrl
+} = require('../utils/emailLayout');
 const axios = require('axios');
 const { insertIntoDynamicTable, getDynamicTableSubmissions, sanitizeColumnName } = require('../utils/dynamicTable');
 const { getNowInIST } = require('../utils/dateHelper');
@@ -1749,15 +1760,34 @@ exports.submitDataRequest = async (req, res) => {
         try {
             const safeFirstName = escapeHtml(first_name);
             const safeDsarType = escapeHtml(dsar_type);
+            const siteUrl = resolveSiteUrl(getFrontendUrl());
+            const bodyHtml = `
+              <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:15px;color:${BRAND.slate900};">Dear <strong>${safeFirstName}</strong>,</p>
+              <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">We have received your data subject request and logged it for processing.</p>
+              ${emailDetailsTable({
+                  rows: [
+                      { label: 'Request ID', value: `#${record.id}` },
+                      { label: 'Request Type', value: safeDsarType },
+                      { label: 'Processing Window', value: 'GDPR: 30 days / CCPA: 45 days' }
+                  ]
+              })}
+              <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate600};">If you have any questions, please contact us at <a href="mailto:privacy@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">privacy@tgstechinfo.com</a>.</p>
+              <p style="margin:18px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.slate700};">Regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Privacy Team</strong></p>`;
+            const emailHtml = buildEmailShell({
+                title: 'Data Request Received - TGS Tech Info',
+                preheader: `Your data subject request #${record.id} has been received.`,
+                headerTitle: 'Data Request Received',
+                headerSubtitle: 'Privacy & Compliance Desk',
+                headerBgColor: BRAND.navy,
+                bodyHtml,
+                siteUrl,
+                footerOptions: { siteUrl, note: 'Automated privacy request confirmation from tgstechinfo.com.' }
+            });
             await sendEmail(
                 email,
-                'Data Request Received — TGS Tech Info',
-                `<p>Dear ${safeFirstName},</p>
-                 <p>We have received your data subject request (ID: <strong>#${record.id}</strong>).</p>
-                 <p><strong>Request Type:</strong> ${safeDsarType}</p>
-                 <p>We will process your request within the legally required timeframe (GDPR: 30 days / CCPA: 45 days).</p>
-                 <p>If you have any questions, contact us at <a href="mailto:privacy@tgstechinfo.com">privacy@tgstechinfo.com</a></p>
-                 <p>— TGS Tech Info Privacy Team</p>`
+                'Data Request Received - TGS Tech Info',
+                emailHtml,
+                { isTransactional: true }
             );
         } catch (e) {
             console.warn('DSAR confirmation email failed:', e.message);
@@ -1800,15 +1830,34 @@ exports.submitDoNotSell = async (req, res) => {
         try {
             const safeFirstName = escapeHtml(firstName);
             const safeDnsType = escapeHtml(dns_type);
+            const siteUrl = resolveSiteUrl(getFrontendUrl());
+            const bodyHtml = `
+              <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:15px;color:${BRAND.slate900};">Dear <strong>${safeFirstName}</strong>,</p>
+              <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">We have received your opt-out request and logged it for processing.</p>
+              ${emailDetailsTable({
+                  rows: [
+                      { label: 'Request ID', value: `#${record.id}` },
+                      { label: 'Request Type', value: safeDnsType },
+                      { label: 'Processing Window', value: 'Within 15 business days' }
+                  ]
+              })}
+              <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate600};">We will suppress your information from applicable sale/sharing activities. If you have any questions, please contact us at <a href="mailto:privacy@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">privacy@tgstechinfo.com</a>.</p>
+              <p style="margin:18px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.slate700};">Regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Privacy Team</strong></p>`;
+            const emailHtml = buildEmailShell({
+                title: 'Opt-Out Request Received - TGS Tech Info',
+                preheader: `Your opt-out request #${record.id} has been received.`,
+                headerTitle: 'Opt-Out Request Received',
+                headerSubtitle: 'Privacy & Compliance Desk',
+                headerBgColor: BRAND.navy,
+                bodyHtml,
+                siteUrl,
+                footerOptions: { siteUrl, note: 'Automated privacy request confirmation from tgstechinfo.com.' }
+            });
             await sendEmail(
                 email,
-                'Opt-Out Request Received — TGS Tech Info',
-                `<p>Dear ${safeFirstName},</p>
-                 <p>We have received your opt-out request (ID: <strong>#${record.id}</strong>).</p>
-                 <p><strong>Request Type:</strong> ${safeDnsType}</p>
-                 <p>We will process your request within 15 business days and suppress your information from applicable sale/sharing activities.</p>
-                 <p>If you have any questions, contact us at <a href="mailto:privacy@tgstechinfo.com">privacy@tgstechinfo.com</a></p>
-                 <p>— TGS Tech Info Privacy Team</p>`
+                'Opt-Out Request Received - TGS Tech Info',
+                emailHtml,
+                { isTransactional: true }
             );
         } catch (e) {
             console.warn('DNS confirmation email failed:', e.message);
@@ -1869,85 +1918,97 @@ exports.submitContact = async (req, res) => {
         const safeSubject = escapeHtml(subject);
         const safeMessage = escapeHtml(message).replace(/\n/g, '<br>');
 
-        const rawFrontend = process.env.SITE_URL || process.env.FRONTEND_URL || 'https://tgstechinfo.com';
-        const frontendUrl = rawFrontend.split(',')[0].trim().replace(/\/$/, '');
-        const logoUrl = `${frontendUrl}/logo.jpg`;
+        const frontendUrl = resolveSiteUrl(getFrontendUrl());
+        const logoUrl = resolveEmailLogoUrl(frontendUrl);
 
         // Send confirmation email to user (transactional)
         try {
-            const emailHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>We’ve Received Your Inquiry - TGS Tech Info</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
-    <div style="max-width: 600px; margin: 30px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
-        <div style="background: linear-gradient(135deg, #0B1F4D 0%, #1a237e 100%); padding: 28px 24px; text-align: center;">
-            <a href="${frontendUrl}" target="_blank" style="text-decoration: none; display: inline-block;">
-                <img src="${logoUrl}" alt="TGS Tech Info" width="170" style="max-width: 170px; height: auto; margin: 0 auto 12px auto; display: block; border-radius: 6px; border: none; outline: none;" border="0" />
-            </a>
-            <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700;">Thank You for Contacting Us</h1>
-        </div>
-        <div style="padding: 32px 28px;">
-            <p style="font-size: 16px; line-height: 1.6; margin-top: 0;">Dear <strong>${safeFullName}</strong>,</p>
-            <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-                We have received your message and our team is already reviewing your inquiry. You can expect a response from one of our specialists within <strong>24 to 48 business hours</strong>.
-            </p>
-            <div style="background-color: #f1f5f9; border-left: 4px solid #F7941D; padding: 16px 20px; border-radius: 6px; margin: 24px 0;">
-                <p style="margin: 0 0 8px 0; font-size: 13px; color: #64748b;"><strong>Submission Details:</strong></p>
-                <p style="margin: 4px 0; font-size: 14px;"><strong>Subject:</strong> ${safeSubject}</p>
-                <p style="margin: 4px 0; font-size: 14px;"><strong>Category:</strong> ${safeCategory}</p>
-                <p style="margin: 4px 0; font-size: 14px;"><strong>Company:</strong> ${safeCompany}</p>
-            </div>
-            <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
-                If your inquiry is urgent, please reply directly to this email or reach us at <a href="mailto:info@tgstechinfo.com" style="color: #0284c7; text-decoration: underline;">info@tgstechinfo.com</a>.
-            </p>
-            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
-                <p style="margin: 0; font-size: 14px; font-weight: 600; color: #0f172a;">Editorial & Support Team</p>
-                <p style="margin: 2px 0 0 0; font-size: 13px; color: #64748b;">TGS Tech Info - <a href="${frontendUrl}" style="color: #0284c7; text-decoration: none;">tgstechinfo.com</a></p>
-            </div>
-        </div>
-        <div style="background-color: #f8fafc; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8;">
-            © ${new Date().getFullYear()} TGS Tech Info. All rights reserved.
-        </div>
-    </div>
-</body>
-</html>`;
-            await sendEmail(email, 'We’ve Received Your Inquiry - TGS Tech Info', emailHtml, { isTransactional: true });
+            const userBodyHtml = `
+              <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:16px;line-height:1.5;color:${BRAND.slate900};">Dear <strong>${safeFullName}</strong>,</p>
+              <p style="margin:0 0 18px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">We have received your message and our team is already reviewing your inquiry. You can expect a response from one of our specialists within <strong>24 to 48 business hours</strong>.</p>
+              ${emailDetailsTable({
+                  rows: [
+                      { label: 'Subject', value: safeSubject, raw: true },
+                      { label: 'Category', value: safeCategory, raw: true },
+                      { label: 'Company', value: safeCompany, raw: true }
+                  ]
+              })}
+              <p style="margin:12px 0 0 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate500};">If your inquiry is urgent, please reply directly to this email or reach us at <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">info@tgstechinfo.com</a>.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:24px;border-top:1px solid ${BRAND.slate200};">
+                <tr>
+                  <td style="padding-top:16px;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.55;color:${BRAND.slate500};">
+                    <strong style="color:${BRAND.slate900};">Editorial &amp; Support Team</strong><br />
+                    TGS Tech Info &ndash; <a href="${escapeHtml(frontendUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:none;">tgstechinfo.com</a>
+                  </td>
+                </tr>
+              </table>`;
+
+            const emailHtml = buildEmailShell({
+                title: "We've Received Your Inquiry - TGS Tech Info",
+                preheader: 'Thank you for contacting TGS Tech Info. Our team will respond within 24-48 business hours.',
+                headerTitle: 'Thank You for Contacting Us',
+                headerSubtitle: 'Inquiry Received',
+                headerBgColor: BRAND.navy,
+                bodyHtml: userBodyHtml,
+                siteUrl: frontendUrl,
+                logoUrl,
+                footerOptions: {
+                    siteUrl: frontendUrl,
+                    note: `Confirmation of your contact submission on <a href="${escapeHtml(frontendUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+                }
+            });
+            await sendEmail(email, "We've Received Your Inquiry - TGS Tech Info", emailHtml, { isTransactional: true });
         } catch (e) {
             console.warn('[submitContact] Contact confirmation email failed:', e.message);
         }
 
         // Send notification email to admin(s) (transactional)
         try {
-            const adminEmailHtml = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><title>New Contact Form Submission</title></head>
-<body style="font-family: Arial, sans-serif; background: #f8fafc; padding: 20px; color: #1e293b;">
-    <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; border: 1px solid #e2e8f0;">
-        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
-            <a href="${frontendUrl}" target="_blank" style="text-decoration: none; display: inline-block;">
-                <img src="${logoUrl}" alt="TGS Tech Info" width="150" style="max-width: 150px; height: auto; display: block; margin: 0 auto; border-radius: 6px;" border="0" />
-            </a>
-        </div>
-        <h2 style="color: #0f2044; margin-top: 0;">New Contact Form Submission</h2>
-        <p><strong>From:</strong> ${safeFullName} (&lt;${safeEmail}&gt;)</p>
-        <p><strong>Company:</strong> ${safeCompany}</p>
-        <p><strong>Category:</strong> ${safeCategory}</p>
-        <p><strong>Subject:</strong> ${safeSubject}</p>
-        <p><strong>Message:</strong></p>
-        <div style="background: #f1f5f9; padding: 16px; border-radius: 6px; border-left: 4px solid #0284c7; font-size: 14px; line-height: 1.6;">${safeMessage}</div>
-        <hr style="margin: 24px 0; border: none; border-top: 1px solid #e2e8f0;" />
-        <p style="font-size: 12px; color: #64748b; margin: 0;">Sent automatically from TGS Tech Info Publishing Platform.</p>
-    </div>
-</body>
-</html>`;
+            const adminBodyHtml = `
+              ${emailBadge({ text: 'New Contact Inquiry', bgColor: '#EFF6FF', textColor: '#1D4ED8', borderColor: '#BFDBFE' })}
+              ${emailDetailsTable({
+                  rows: [
+                      { label: 'From', value: `${safeFullName} (&lt;<a href="mailto:${safeEmail}" style="color:${BRAND.blue};text-decoration:underline;">${safeEmail}</a>&gt;)`, raw: true },
+                      { label: 'Company', value: safeCompany, raw: true },
+                      { label: 'Category', value: safeCategory, raw: true },
+                      { label: 'Subject', value: safeSubject, raw: true }
+                  ]
+              })}
+              ${emailInfoBox({
+                  html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:${BRAND.slate500};">Message</p>
+                         <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate900};">${safeMessage}</p>`,
+                  bgColor: BRAND.slate50,
+                  borderColor: BRAND.slate200,
+                  accentColor: BRAND.blue
+              })}
+              ${emailButton({
+                  href: `${frontendUrl}/admin`,
+                  text: 'Open Admin Panel',
+                  bgColor: BRAND.orange,
+                  borderColor: BRAND.orangeDark,
+                  width: 220,
+                  marginTop: 14,
+                  marginBottom: 8
+              })}`;
+
+            const adminEmailHtml = buildEmailShell({
+                title: 'New Contact Form Submission',
+                preheader: `New contact inquiry from ${full_name}: ${subject}`,
+                headerTitle: 'New Contact Form Submission',
+                headerSubtitle: 'Admin Inquiry Alert',
+                headerBgColor: BRAND.navy,
+                bodyHtml: adminBodyHtml,
+                siteUrl: frontendUrl,
+                logoUrl,
+                footerOptions: {
+                    siteUrl: frontendUrl,
+                    note: 'Sent automatically from the TGS Tech Info Publishing Platform.'
+                }
+            });
             const adminEmailsConfig = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'info@tgstechinfo.com';
             const adminRecipients = adminEmailsConfig.split(',').map(e => e.trim()).filter(Boolean);
             for (const adminTo of adminRecipients) {
-                await sendEmail(adminTo, `[Inquiry Alert] ${safeFullName}: ${subject}`, adminEmailHtml, { isTransactional: true });
+                await sendEmail(adminTo, `[Inquiry Alert] ${full_name}: ${subject}`, adminEmailHtml, { isTransactional: true });
             }
         } catch (e) {
             console.warn('[submitContact] Admin notification email failed:', e.message);
@@ -2222,67 +2283,73 @@ exports.registerWebinar = async (req, res) => {
 
         console.log(`[registerWebinar] Registration saved with ID ${result.insertId} for webinar ${id}`);
 
-        // Send webinar registration confirmation email
+        // Send webinar registration confirmation email (bulletproof Gmail/Outlook layout)
         const attendeeEmail = email.trim().toLowerCase();
-        const webinarTitle = escapeHtml(webinar.title || 'Webinar');
-        const joinLink = webinar.join_link || '';
-        const webinarDateStr = webinar.webinar_date ? new Date(webinar.webinar_date).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' }) : 'Scheduled Date & Time';
+        const rawWebinarTitle = webinar.title || 'Webinar';
+        const webinarTitle = escapeHtml(rawWebinarTitle);
+        const rawJoinLink = (webinar.join_link || '').trim();
+        const normalizedJoinLink = rawJoinLink
+            ? (rawJoinLink.startsWith('http://') || rawJoinLink.startsWith('https://') ? rawJoinLink : `https://${rawJoinLink}`)
+            : '';
+        const webinarDateStr = webinar.webinar_date
+            ? new Date(webinar.webinar_date).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })
+            : 'Scheduled Date & Time';
         const safeFirstName = escapeHtml(first_name.trim());
-        const safeHostedBy = webinar.hosted_by ? escapeHtml(webinar.hosted_by) : '';
-        const safePlatform = webinar.platform ? escapeHtml(webinar.platform) : '';
+        const siteUrl = resolveSiteUrl(getFrontendUrl());
+        const logoUrl = resolveEmailLogoUrl(siteUrl);
 
-        const emailHtml = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <style>
-                    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #334155; margin: 0; padding: 0; }
-                    .container { max-width: 600px; margin: 20px auto; padding: 0; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-                    .header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 32px 24px; text-align: center; }
-                    .content { padding: 32px 24px; background: #ffffff; }
-                    .info-box { background: #f8fafc; padding: 20px; border-left: 4px solid #3b82f6; margin: 24px 0; border-radius: 6px; }
-                    .button { display: inline-block; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff !important; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 14px rgba(37,99,235,0.4); }
-                    .footer { padding: 24px; text-align: center; color: #94a3b8; font-size: 12px; background: #f1f5f9; }
-                </style>
-            </head>
-            <body>
-                <div class="container">
-                    <div class="header">
-                        <h2 style="margin:0;font-size:22px;">🎉 Registration Confirmed</h2>
-                        <p style="margin:6px 0 0;font-size:13px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">TGS Tech Info Live Series</p>
-                    </div>
-                    <div class="content">
-                        <h3 style="color:#0f172a;margin-top:0;">Hi ${safeFirstName},</h3>
-                        <p>Thank you for registering! Your complimentary virtual pass for our live technical webinar has been reserved.</p>
-                        
-                        <div class="info-box">
-                            <h4 style="margin:0 0 12px;color:#0f172a;font-size:16px;">${webinarTitle}</h4>
-                            <p style="margin:6px 0;font-size:14px;"><strong>📅 Date & Time:</strong> ${webinarDateStr}</p>
-                            ${safeHostedBy ? `<p style="margin:6px 0;font-size:14px;"><strong>👤 Hosted By:</strong> ${safeHostedBy}</p>` : ''}
-                            ${safePlatform ? `<p style="margin:6px 0;font-size:14px;"><strong>💻 Platform:</strong> ${safePlatform}</p>` : ''}
-                        </div>
+        const webinarRows = [
+            { label: 'Webinar', value: `<strong>${webinarTitle}</strong>`, raw: true },
+            { label: 'Date & Time', value: webinarDateStr }
+        ];
+        if (webinar.hosted_by) webinarRows.push({ label: 'Hosted By', value: webinar.hosted_by });
+        if (webinar.platform) webinarRows.push({ label: 'Platform', value: webinar.platform });
 
-                        ${joinLink ? `
-                            <p>You can join the webinar session directly using the link below at the scheduled time:</p>
-                            <div style="text-align: center; margin: 28px 0;">
-                                <a href="${joinLink.startsWith('http') ? joinLink : 'https://' + joinLink}" class="button" target="_blank">🚀 JOIN LIVE WEBINAR NOW</a>
-                            </div>
-                        ` : '<p>The direct join link will be activated closer to the event time.</p>'}
+        const joinSectionHtml = normalizedJoinLink
+            ? `<p style="margin:0 0 8px 0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate600};">You can join the webinar session directly using the button below at the scheduled time:</p>
+               ${emailButton({
+                   href: normalizedJoinLink,
+                   text: 'Join Live Webinar Now',
+                   bgColor: BRAND.blueBtn,
+                   borderColor: '#1D4ED8',
+                   width: 240,
+                   marginTop: 18,
+                   marginBottom: 12
+               })}
+               ${emailFallbackLink({ href: normalizedJoinLink, label: 'Direct Join Link:' })}`
+            : emailInfoBox({
+                html: `<p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.navy};">The direct join link will be activated and shared closer to the event time.</p>`,
+                bgColor: '#F0F9FF',
+                borderColor: '#BAE6FD',
+                accentColor: BRAND.blue
+            });
 
-                        <p style="margin-top:28px;">If you have any questions, feel free to contact us at support@tgstechinfo.com.</p>
-                        
-                        <p style="margin-top:24px;margin-bottom:0;">Best regards,<br><strong>TGS Tech Info Team</strong></p>
-                    </div>
-                    <div class="footer">
-                        <p>© ${new Date().getFullYear()} TGS Tech Info. All rights reserved.</p>
-                    </div>
-                </div>
-            </body>
-            </html>
-        `;
+        const webinarBodyHtml = `
+          ${emailBadge({ text: 'Virtual Pass Reserved', bgColor: '#DCFCE7', textColor: '#166534', borderColor: '#BBF7D0' })}
+          <h2 style="margin:0 0 12px 0;font-family:${BRAND.fontStack};font-size:19px;font-weight:bold;color:${BRAND.slate900};">Hi ${safeFirstName},</h2>
+          <p style="margin:0 0 18px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">Thank you for registering! Your complimentary virtual pass for our live technical webinar has been reserved.</p>
+          ${emailDetailsTable({ rows: webinarRows })}
+          ${joinSectionHtml}
+          <p style="margin:14px 0 0 0;font-family:${BRAND.fontStack};font-size:13.5px;line-height:1.6;color:${BRAND.slate500};">If you have any questions, feel free to contact us at <a href="mailto:info@tgstechinfo.com" style="color:${BRAND.blue};text-decoration:underline;">info@tgstechinfo.com</a>.</p>
+          <p style="margin:18px 0 0 0;font-family:${BRAND.fontStack};font-size:14px;color:${BRAND.slate700};">Best regards,<br /><strong style="color:${BRAND.slate900};">TGS Tech Info Team</strong></p>`;
+
+        const emailHtml = buildEmailShell({
+            title: `Webinar Confirmation: ${rawWebinarTitle}`,
+            preheader: `Your virtual pass for ${rawWebinarTitle} is confirmed.`,
+            headerTitle: 'Registration Confirmed',
+            headerSubtitle: 'TGS Tech Info Live Series',
+            headerBgColor: BRAND.navy,
+            bodyHtml: webinarBodyHtml,
+            siteUrl,
+            logoUrl,
+            footerOptions: {
+                siteUrl,
+                note: `You received this email because you registered for a webinar on <a href="${escapeHtml(siteUrl)}" target="_blank" style="color:${BRAND.blue};text-decoration:underline;">tgstechinfo.com</a>.`
+            }
+        });
 
         try {
-            await sendEmail(attendeeEmail, `Webinar Confirmation: ${webinarTitle}`, emailHtml);
+            await sendEmail(attendeeEmail, `Webinar Confirmation: ${rawWebinarTitle}`, emailHtml, { isTransactional: true });
             console.log(`[registerWebinar] Confirmation email sent to ${attendeeEmail}`);
         } catch (emailErr) {
             console.warn('[registerWebinar] Email send skipped/failed:', emailErr.message);
