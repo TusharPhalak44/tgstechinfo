@@ -118,9 +118,10 @@ class ContentNotificationService {
             const topicKeys = Array.from(topicKeysSet).filter(Boolean);
             const hasSpecificTopic = topicKeys.length > 0;
 
-            // Topic-based content should notify subscribers who subscribed to that topic/category.
-            // General subscribers only receive alerts if the content is general/editorial or if no specific topic exists.
-            const allowGeneralSubscribers = !hasSpecificTopic && notifyGeneralEnabled;
+            // General/homepage subscribers should receive ALL newly published content alerts
+            // whenever the admin master switch (notify_general_enabled) is ON.
+            // Deduplication below ensures subscribers with both topic & general interests only get 1 email per article.
+            const allowGeneralSubscribers = notifyGeneralEnabled;
 
             // 5. Query All Matching Eligible Subscribers with Topic-First Priority
             // Matches any active subscriber who subscribed to this category (slug/name/ID) or any matching tag.
@@ -147,7 +148,7 @@ class ContentNotificationService {
                           OR REPLACE(LOWER(TRIM(i.interest_value)), '-', ' ') IN (?)
                           OR REPLACE(LOWER(TRIM(i.interest_value)), ' ', '-') IN (?)
                       ))
-                      -- Condition 2: General Subscribers (only when content is general/non-topic)
+                      -- Condition 2: General / Homepage / Footer Subscribers (when notify_general_enabled = 1)
                       OR (
                           ? = 1 AND (
                               LOWER(TRIM(i.interest_value)) IN ('all', 'general')

@@ -309,8 +309,17 @@ async function processEmailQueue() {
  */
 function startQueueWorker(intervalMs = 30000) {
     console.log(`[EmailQueueWorker] Background worker started (Polling every ${intervalMs / 1000}s with Anti-Burst Pacing)`);
-    // Run an initial immediate tick
-    processEmailQueue().catch(() => {});
+    // Recover any jobs left stuck in 'processing' due to an earlier crash/restart, then tick immediately
+    pool.query("UPDATE newsletter_email_queue SET status = 'pending' WHERE status = 'processing'")
+        .then(([res]) => {
+            if (res && res.affectedRows > 0) {
+                console.log(`[EmailQueueWorker] Recovered ${res.affectedRows} interrupted job(s) stuck in 'processing'.`);
+            }
+        })
+        .catch(() => {})
+        .finally(() => {
+            processEmailQueue().catch(() => {});
+        });
     // Start recurring interval
     setInterval(() => {
         processEmailQueue().catch(err => {
