@@ -223,9 +223,14 @@ function getNowInIST() {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
-            hour12: false
+            hourCycle: 'h23'
         });
-        return formatter.format(new Date()).replace(/,\s*/, ' ').trim();
+        const parts = formatter.formatToParts(new Date()).reduce((acc, p) => {
+            acc[p.type] = p.value;
+            return acc;
+        }, {});
+        const hour = parts.hour === '24' ? '00' : parts.hour;
+        return `${parts.year}-${parts.month}-${parts.day} ${hour}:${parts.minute}:${parts.second}`;
     } catch {
         const now = new Date();
         const istOffset = 5.5 * 60 * 60 * 1000;
