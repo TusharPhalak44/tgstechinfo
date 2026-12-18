@@ -946,58 +946,110 @@ const Navbar = () => {
           50%      { transform: rotate(2.2deg); }
         }
 
-        /* ── Hanging Merry Christmas Badge on Left of Logo ── */
+        /* ── Hanging Merry Christmas Badge on Far Left Side ── */
         .navbar-christmas-hang {
           align-self: flex-start;
+          position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
           flex-shrink: 0;
-          transform-origin: top center;
-          animation: navChristmasSway 4.2s ease-in-out infinite;
           pointer-events: none;
           user-select: none;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+          margin-right: 4px;
+        }
+        .navbar-christmas-rig {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          position: relative;
         }
         .navbar-christmas-pin {
-          width: 5px;
-          height: 5px;
+          width: 7px;
+          height: 7px;
           border-radius: 50%;
-          background: #FBBF24;
+          background: radial-gradient(circle at 35% 35%, #FEF9C3 0%, #F59E0B 100%);
           margin-top: 2px;
-          box-shadow: 0 0 4px rgba(251, 191, 36, 0.75);
+          box-shadow: 0 0 6px rgba(251, 191, 36, 0.9);
+          z-index: 3;
         }
-        .navbar-christmas-cord {
-          width: 1.5px;
-          height: 6px;
-          background: linear-gradient(180deg, #FBBF24 0%, #F7941D 100%);
+        .navbar-christmas-cords {
+          width: 44px;
+          height: 8px;
+          display: block;
+          margin-top: -1px;
+          z-index: 1;
+        }
+        .navbar-christmas-body {
+          position: relative;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+        }
+        .navbar-christmas-grass-top {
+          position: absolute;
+          top: -7px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 116%;
+          height: 16px;
+          pointer-events: none;
+          z-index: 3;
+        }
+        .navbar-christmas-gift-left {
+          position: absolute;
+          left: -13px;
+          bottom: -3px;
+          width: 24px;
+          height: 24px;
+          z-index: 4;
+          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+        }
+        .navbar-christmas-gift-right {
+          position: absolute;
+          right: -13px;
+          bottom: -3px;
+          width: 24px;
+          height: 24px;
+          z-index: 4;
+          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
         }
         .navbar-christmas-tag {
+          position: relative;
+          z-index: 2;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 4px 10px 5px;
-          border-radius: 6px 6px 10px 10px;
-          background: linear-gradient(155deg, #B91C1C 0%, #991B1B 62%, #7F1D1D 100%);
-          border: 1.5px solid #FBBF24;
-          box-shadow: 0 5px 12px -4px rgba(127, 29, 29, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+          padding: 6px 18px 7px;
+          border-radius: 10px 10px 14px 14px;
+          background: linear-gradient(155deg, #DC2626 0%, #B91C1C 52%, #7F1D1D 100%);
+          border: 2px solid #FCD34D;
+          box-shadow:
+            0 8px 18px -4px rgba(127, 29, 29, 0.65),
+            0 0 14px -2px rgba(251, 191, 36, 0.4),
+            inset 0 1px 0 rgba(254, 249, 195, 0.55);
           line-height: 1.08;
           white-space: nowrap;
         }
         .navbar-christmas-line1 {
-          font-size: 9px;
-          font-weight: 700;
-          font-style: italic;
-          letter-spacing: 0.08em;
+          font-size: 11px;
+          font-weight: 800;
+          font-style: normal;
+          letter-spacing: 0.16em;
           text-transform: uppercase;
-          color: #FDE68A;
+          color: #FEF08A;
+          text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
         }
         .navbar-christmas-line2 {
-          font-size: 10.5px;
-          font-weight: 800;
-          font-style: italic;
+          font-size: 15.5px;
+          font-weight: 900;
+          font-style: normal;
           letter-spacing: 0.02em;
           color: #FFFFFF;
+          text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.7);
         }
         @media (prefers-reduced-motion: reduce) {
           .navbar-christmas-hang {
@@ -1006,19 +1058,27 @@ const Navbar = () => {
         }
         @media (max-width: 440px) {
           .navbar-brand-group {
-            gap: 5px !important;
+            gap: 6px !important;
           }
-          .navbar-christmas-cord {
-            height: 4px !important;
+          .navbar-christmas-cords {
+            width: 32px !important;
+            height: 5px !important;
           }
           .navbar-christmas-tag {
-            padding: 3px 7px 4px !important;
+            padding: 3px 10px 4px !important;
+          }
+          .navbar-christmas-gift-left,
+          .navbar-christmas-gift-right {
+            width: 16px !important;
+            height: 16px !important;
+            left: -8px;
+            right: -8px;
           }
           .navbar-christmas-line1 {
-            font-size: 8px !important;
+            font-size: 8.5px !important;
           }
           .navbar-christmas-line2 {
-            font-size: 9px !important;
+            font-size: 11px !important;
           }
           .navbar-logo-img {
             height: 30px !important;
@@ -1028,17 +1088,29 @@ const Navbar = () => {
 
         /* ── Granular Responsive Styles for Zero-Overlap Desktop & Laptop Navbar ── */
         @media (min-width: 768px) and (max-width: 1040px) {
-          .navbar-christmas-cord {
-            height: 4px !important;
+          .navbar-christmas-cords {
+            width: 34px !important;
+            height: 6px !important;
           }
           .navbar-christmas-tag {
-            padding: 3px 7px 4px !important;
+            padding: 4px 11px 5px !important;
+          }
+          .navbar-christmas-gift-left,
+          .navbar-christmas-gift-right {
+            width: 18px !important;
+            height: 18px !important;
+          }
+          .navbar-christmas-gift-left {
+            left: -10px !important;
+          }
+          .navbar-christmas-gift-right {
+            right: -10px !important;
           }
           .navbar-christmas-line1 {
-            font-size: 8px !important;
+            font-size: 9px !important;
           }
           .navbar-christmas-line2 {
-            font-size: 9.5px !important;
+            font-size: 12px !important;
           }
           .nav-link-item {
             font-size: 11.5px !important;
@@ -1225,9 +1297,10 @@ const Navbar = () => {
           transition: 'all .25s ease',
         }}>
           <div style={{
-            maxWidth: 1440,
+            width: '100%',
             margin: '0 auto',
-            padding: isMobile ? '0 10px' : '0 clamp(10px, 1.2vw, 20px)',
+            paddingLeft: isMobile ? 14 : 'clamp(20px, 2vw, 34px)',
+            paddingRight: isMobile ? 10 : 'clamp(10px, 1.4vw, 24px)',
             height: isMobile ? 60 : 64,
             display: 'flex',
             alignItems: 'center',
@@ -1236,15 +1309,51 @@ const Navbar = () => {
             position: 'relative'
           }}>
 
-            {/* Left: Hanging Merry Christmas Tag + Brand Logo (FlexShrink 0 to never shrink or get overlapped) */}
-            <div className="navbar-brand-group" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 'clamp(6px, 0.8vw, 12px)', flexShrink: 0, height: '100%' }}>
+            {/* Left: Hanging Merry Christmas Ornament + Brand Logo */}
+            <div className="navbar-brand-group" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 'clamp(10px, 1.1vw, 18px)', flexShrink: 0, height: '100%' }}>
               <div className="navbar-christmas-hang" aria-label="Merry Christmas">
-                <span className="navbar-christmas-pin" aria-hidden="true" />
-                <span className="navbar-christmas-cord" aria-hidden="true" />
-                <span className="navbar-christmas-tag">
-                  <span className="navbar-christmas-line1">Merry</span>
-                  <span className="navbar-christmas-line2">Christmas</span>
-                </span>
+                <div className="navbar-christmas-rig">
+                  <span className="navbar-christmas-pin" aria-hidden="true" />
+                  <svg className="navbar-christmas-cords" viewBox="0 0 44 8" aria-hidden="true">
+                    <line x1="22" y1="0" x2="6" y2="8" stroke="#FCD34D" strokeWidth="1.6" />
+                    <line x1="22" y1="0" x2="38" y2="8" stroke="#FCD34D" strokeWidth="1.6" />
+                  </svg>
+                  <div className="navbar-christmas-body">
+                    {/* Festive Pine / Holly Grass Garland */}
+                    <svg className="navbar-christmas-grass-top" viewBox="0 0 140 20" aria-hidden="true">
+                      <path d="M8,16 Q16,2 30,12 Q42,1 58,11 Q70,0 82,11 Q98,1 110,12 Q124,2 132,16 Q116,13 102,16 Q86,12 70,16 Q54,12 38,16 Q24,13 8,16 Z" fill="#15803D" />
+                      <path d="M16,15 Q26,5 38,13 Q52,4 70,13 Q88,4 102,13 Q114,5 124,15 Q106,12 70,14 Q34,12 16,15 Z" fill="#22C55E" opacity="0.85" />
+                      <circle cx="34" cy="11" r="2.2" fill="#EF4444" />
+                      <circle cx="38" cy="13" r="1.8" fill="#FCA5A5" />
+                      <circle cx="70" cy="10" r="2.4" fill="#EF4444" />
+                      <circle cx="104" cy="11" r="2.2" fill="#EF4444" />
+                      <circle cx="100" cy="13" r="1.8" fill="#FCA5A5" />
+                    </svg>
+
+                    {/* Left Gift Box */}
+                    <svg className="navbar-christmas-gift-left" viewBox="0 0 28 28" aria-hidden="true">
+                      <rect x="4" y="10" width="20" height="15" rx="2.5" fill="#DC2626" stroke="#FEF08A" strokeWidth="1" />
+                      <rect x="2.5" y="7" width="23" height="5" rx="1.5" fill="#EF4444" stroke="#FEF08A" strokeWidth="1" />
+                      <rect x="12" y="7" width="4" height="18" fill="#FACC15" />
+                      <rect x="4" y="15" width="20" height="3.2" fill="#FACC15" />
+                      <path d="M14,7 C10,2 6,4 10,7 M14,7 C18,2 22,4 18,7" fill="none" stroke="#FEF08A" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+
+                    <span className="navbar-christmas-tag">
+                      <span className="navbar-christmas-line1">MERRY</span>
+                      <span className="navbar-christmas-line2">Christmas</span>
+                    </span>
+
+                    {/* Right Gift Box */}
+                    <svg className="navbar-christmas-gift-right" viewBox="0 0 28 28" aria-hidden="true">
+                      <rect x="4" y="10" width="20" height="15" rx="2.5" fill="#15803D" stroke="#FEF08A" strokeWidth="1" />
+                      <rect x="2.5" y="7" width="23" height="5" rx="1.5" fill="#16A34A" stroke="#FEF08A" strokeWidth="1" />
+                      <rect x="12" y="7" width="4" height="18" fill="#F59E0B" />
+                      <rect x="4" y="15" width="20" height="3.2" fill="#F59E0B" />
+                      <path d="M14,7 C10,2 6,4 10,7 M14,7 C18,2 22,4 18,7" fill="none" stroke="#FEF08A" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                </div>
               </div>
 
               <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>

@@ -1,53 +1,95 @@
 import React, { useEffect, useRef } from 'react';
 
-const SECTION_SELECTORS = [
-  { selector: '.hero-section', theme: 'dark' },
-  { selector: '.ticker-strip', theme: 'dark' },
-  { selector: '.tgs-showcase-navy', theme: 'dark' },
-  { selector: '.tgs-showcase-white', theme: 'light-ice' },
-  { selector: '.tgs-interviews-section', theme: 'light-cream' },
-  { selector: '.tgs-featured-section', theme: 'light-ice' },
-  { selector: '.tgs-numbers-section', theme: 'light-ice' },
-  { selector: '.tgs-related-section', theme: 'light-cream' },
-  { selector: '.tgs-cs-section', theme: 'light-ice' },
-  { selector: '.tgs-why-section', theme: 'dark' },
-  { selector: '.tgs-sol-section', theme: 'light-ice' },
+const DARK_SECTION_SELECTORS = [
+  '.hero-section',
+  '.ticker-strip',
+  '.tgs-showcase-navy',
+  '.tgs-numbers-section',
+  '.tgs-why-section',
 ];
 
-const drawCrystal = (ctx, x, y, r, rotation, strokeColor, coreColor) => {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = Math.max(0.85, r * 0.24);
-  ctx.lineCap = 'round';
+// Pre-render reusable offscreen sprites once so each frame only does fast drawImage() blits
+const createSoftFlakeSprite = (size, isLightBg) => {
+  const c = document.createElement('canvas');
+  const pad = 4;
+  const dim = size * 2 + pad * 2;
+  c.width = dim;
+  c.height = dim;
+  const sctx = c.getContext('2d');
+  const cx = dim / 2;
 
-  for (let i = 0; i < 3; i += 1) {
-    ctx.rotate(Math.PI / 3);
-    ctx.beginPath();
-    ctx.moveTo(-r, 0);
-    ctx.lineTo(r, 0);
-    ctx.stroke();
-
-    const tip = r * 0.58;
-    const branch = r * 0.28;
-    ctx.beginPath();
-    ctx.moveTo(tip, 0);
-    ctx.lineTo(tip + branch * 0.55, branch * 0.72);
-    ctx.moveTo(tip, 0);
-    ctx.lineTo(tip + branch * 0.55, -branch * 0.72);
-    ctx.moveTo(-tip, 0);
-    ctx.lineTo(-tip - branch * 0.55, branch * 0.72);
-    ctx.moveTo(-tip, 0);
-    ctx.lineTo(-tip - branch * 0.55, -branch * 0.72);
-    ctx.stroke();
+  if (isLightBg) {
+    sctx.shadowColor = 'rgba(15, 35, 80, 0.24)';
+    sctx.shadowBlur = 3;
+    sctx.shadowOffsetY = 1;
   }
 
-  ctx.fillStyle = coreColor;
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(0.9, r * 0.24), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  const grad = sctx.createRadialGradient(cx, cx, 0, cx, cx, size);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.85)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+  sctx.fillStyle = grad;
+  sctx.beginPath();
+  sctx.arc(cx, cx, size, 0, Math.PI * 2);
+  sctx.fill();
+  return c;
+};
+
+const createCrystalSprite = (size, isLightBg) => {
+  const c = document.createElement('canvas');
+  const pad = 6;
+  const dim = size * 2 + pad * 2;
+  c.width = dim;
+  c.height = dim;
+  const sctx = c.getContext('2d');
+  const cx = dim / 2;
+
+  sctx.translate(cx, cx);
+  if (isLightBg) {
+    sctx.shadowColor = 'rgba(15, 35, 80, 0.28)';
+    sctx.shadowBlur = 3;
+    sctx.shadowOffsetY = 1;
+  } else {
+    sctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+    sctx.shadowBlur = 3;
+  }
+
+  sctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  sctx.lineWidth = Math.max(1.1, size * 0.16);
+  sctx.lineCap = 'round';
+
+  for (let i = 0; i < 6; i += 1) {
+    sctx.rotate(Math.PI / 3);
+    sctx.beginPath();
+    sctx.moveTo(0, 0);
+    sctx.lineTo(0, -size);
+    sctx.stroke();
+
+    const b1 = size * 0.62;
+    const len1 = size * 0.26;
+    sctx.beginPath();
+    sctx.moveTo(0, -b1);
+    sctx.lineTo(-len1 * 0.65, -b1 - len1 * 0.65);
+    sctx.moveTo(0, -b1);
+    sctx.lineTo(len1 * 0.65, -b1 - len1 * 0.65);
+    sctx.stroke();
+
+    const b2 = size * 0.34;
+    const len2 = size * 0.18;
+    sctx.beginPath();
+    sctx.moveTo(0, -b2);
+    sctx.lineTo(-len2 * 0.65, -b2 - len2 * 0.65);
+    sctx.moveTo(0, -b2);
+    sctx.lineTo(len2 * 0.65, -b2 - len2 * 0.65);
+    sctx.stroke();
+  }
+
+  sctx.fillStyle = 'rgba(255, 255, 255, 1)';
+  sctx.beginPath();
+  sctx.arc(0, 0, Math.max(1.0, size * 0.16), 0, Math.PI * 2);
+  sctx.fill();
+  return c;
 };
 
 const HomepageSnowfall = ({ darkMode = false }) => {
@@ -71,61 +113,83 @@ const HomepageSnowfall = ({ darkMode = false }) => {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    const softDarkSprite = createSoftFlakeSprite(10, false);
+    const softLightSprite = createSoftFlakeSprite(10, true);
+    const crystalDarkSprite = createCrystalSprite(13, false);
+    const crystalLightSprite = createCrystalSprite(13, true);
+
+    let darkBands = [];
+    const updateDarkBands = () => {
+      if (darkModeRef.current) {
+        darkBands = [{ top: 0, bottom: height }];
+        return;
+      }
+      const next = [];
+      for (let i = 0; i < DARK_SECTION_SELECTORS.length; i += 1) {
+        const el = document.querySelector(DARK_SECTION_SELECTORS[i]);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > height) continue;
+        next.push({ top: rect.top, bottom: rect.bottom });
+      }
+      darkBands = next;
+    };
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      updateDarkBands();
     };
 
     resize();
 
-    const flakeCount = width < 640 ? 36 : width < 1024 ? 52 : 68;
+    let bandsScheduled = false;
+    const scheduleBandUpdate = () => {
+      if (bandsScheduled) return;
+      bandsScheduled = true;
+      window.requestAnimationFrame(() => {
+        bandsScheduled = false;
+        updateDarkBands();
+      });
+    };
+
+    const flakeCount = width < 640 ? 60 : width < 1024 ? 95 : 125;
     const flakes = Array.from({ length: flakeCount }, (_, idx) => {
-      const isCrystal = idx % 4 === 0;
+      const isCrystal = idx % 5 === 0;
+      const depth = 0.45 + Math.random() * 0.55;
+      const radius = isCrystal
+        ? 6.5 + Math.random() * 4.5
+        : 2.8 + depth * 4.4;
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        r: isCrystal ? 3.2 + Math.random() * 2.4 : 1.4 + Math.random() * 2.4,
-        vy: 0.42 + Math.random() * 0.88,
-        vx: (Math.random() - 0.5) * 0.28,
+        r: radius,
+        drawSize: radius * 2.2,
+        vy: (0.45 + Math.random() * 0.85) * depth,
+        vx: (Math.random() - 0.5) * 0.25,
         swayAmp: 0.25 + Math.random() * 0.55,
-        swayFreq: 0.008 + Math.random() * 0.014,
+        swayFreq: 0.007 + Math.random() * 0.013,
         phase: Math.random() * Math.PI * 2,
         rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.012,
-        alpha: 0.42 + Math.random() * 0.38,
+        rotSpeed: (Math.random() - 0.5) * 0.01,
+        alpha: 0.55 + depth * 0.4,
         isCrystal,
       };
     });
 
-    const getBands = () => {
-      if (darkModeRef.current) return [];
-      const bands = [];
-      for (let i = 0; i < SECTION_SELECTORS.length; i += 1) {
-        const entry = SECTION_SELECTORS[i];
-        const el = document.querySelector(entry.selector);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > height) continue;
-        bands.push({ top: rect.top, bottom: rect.bottom, theme: entry.theme });
+    const isLightAtY = (y) => {
+      for (let i = 0; i < darkBands.length; i += 1) {
+        if (y >= darkBands[i].top && y <= darkBands[i].bottom) return false;
       }
-      return bands;
-    };
-
-    const getThemeAtY = (y, bands) => {
-      if (darkModeRef.current) return 'dark';
-      for (let i = 0; i < bands.length; i += 1) {
-        const b = bands[i];
-        if (y >= b.top && y <= b.bottom) return b.theme;
-      }
-      return 'light-ice';
+      return true;
     };
 
     let rafId = null;
@@ -135,7 +199,6 @@ const HomepageSnowfall = ({ darkMode = false }) => {
       if (!document.hidden) {
         tick += 1;
         ctx.clearRect(0, 0, width, height);
-        const bands = getBands();
 
         for (let i = 0; i < flakes.length; i += 1) {
           const f = flakes[i];
@@ -143,61 +206,31 @@ const HomepageSnowfall = ({ darkMode = false }) => {
           f.x += f.vx + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
           f.rot += f.rotSpeed;
 
-          if (f.y > height + 12) {
-            f.y = -12;
+          if (f.y > height + 18) {
+            f.y = -18;
             f.x = Math.random() * width;
           }
-          if (f.x > width + 12) f.x = -12;
-          else if (f.x < -12) f.x = width + 12;
+          if (f.x > width + 18) f.x = -18;
+          else if (f.x < -18) f.x = width + 18;
 
-          const theme = getThemeAtY(f.y, bands);
+          const lightBg = isLightAtY(f.y);
+          ctx.globalAlpha = f.alpha;
 
-          if (theme === 'dark') {
-            const fill = `rgba(255, 255, 255, ${f.alpha.toFixed(2)})`;
-            const glow = `rgba(224, 242, 254, ${(f.alpha * 0.65).toFixed(2)})`;
-            if (f.isCrystal) {
-              drawCrystal(ctx, f.x, f.y, f.r, f.rot, glow, fill);
-            } else {
-              ctx.fillStyle = fill;
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          } else if (theme === 'light-cream') {
-            const stroke = `rgba(37, 99, 235, ${(f.alpha * 0.52).toFixed(2)})`;
-            const outer = `rgba(56, 189, 248, ${(f.alpha * 0.62).toFixed(2)})`;
-            const core = `rgba(255, 255, 255, ${(Math.min(1, f.alpha + 0.18)).toFixed(2)})`;
-            if (f.isCrystal) {
-              drawCrystal(ctx, f.x, f.y, f.r, f.rot, stroke, core);
-            } else {
-              ctx.fillStyle = outer;
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = core;
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, Math.max(0.7, f.r * 0.45), 0, Math.PI * 2);
-              ctx.fill();
-            }
+          if (f.isCrystal) {
+            const sprite = lightBg ? crystalLightSprite : crystalDarkSprite;
+            const half = f.drawSize * 0.5;
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rot);
+            ctx.drawImage(sprite, -half, -half, f.drawSize, f.drawSize);
+            ctx.restore();
           } else {
-            // light-ice (#CFE0FE / #DCEBFF / #E6EEFD)
-            const stroke = `rgba(2, 132, 199, ${(f.alpha * 0.62).toFixed(2)})`;
-            const outer = `rgba(14, 165, 233, ${(f.alpha * 0.58).toFixed(2)})`;
-            const core = `rgba(255, 255, 255, ${(Math.min(1, f.alpha + 0.2)).toFixed(2)})`;
-            if (f.isCrystal) {
-              drawCrystal(ctx, f.x, f.y, f.r, f.rot, stroke, core);
-            } else {
-              ctx.fillStyle = outer;
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = core;
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, Math.max(0.7, f.r * 0.45), 0, Math.PI * 2);
-              ctx.fill();
-            }
+            const sprite = lightBg ? softLightSprite : softDarkSprite;
+            const half = f.drawSize * 0.5;
+            ctx.drawImage(sprite, f.x - half, f.y - half, f.drawSize, f.drawSize);
           }
         }
+        ctx.globalAlpha = 1;
       }
 
       rafId = window.requestAnimationFrame(render);
@@ -205,9 +238,11 @@ const HomepageSnowfall = ({ darkMode = false }) => {
 
     rafId = window.requestAnimationFrame(render);
     window.addEventListener('resize', resize);
+    window.addEventListener('scroll', scheduleBandUpdate, { passive: true });
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', scheduleBandUpdate);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);

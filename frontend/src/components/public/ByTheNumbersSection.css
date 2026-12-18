@@ -1,29 +1,27 @@
-/* ── By The Numbers — Sticky Transparent Counter Ledger + 3D Image Stack ─── */
+/* ── By The Numbers — Compact Unified Curved Wheel Counter Console ────────── */
 
 .tgs-numbers-section {
   position: relative;
   width: 100%;
-  overflow-x: clip;
-  padding: clamp(68px, 6.2vw, 94px) 0 clamp(76px, 7vw, 102px);
+  overflow: hidden;
+  padding: clamp(50px, 4.6vw, 68px) 0 clamp(56px, 5vw, 74px);
   background: linear-gradient(
     180deg,
-    #d6e6ff 0%,
-    #e5efff 42%,
-    #eff5ff 74%,
-    #f5ede4 100%
+    #060911 0%,
+    #0a1122 52%,
+    #070b15 100%
   );
-  color: #0b2358;
+  color: #f8fafc;
   isolation: isolate;
 }
 
 .tgs-numbers-section.is-dark {
   background: linear-gradient(
     180deg,
-    #0b152a 0%,
-    #0f1d3a 52%,
-    #14213e 100%
+    #05080f 0%,
+    #09101f 52%,
+    #060912 100%
   );
-  color: #f8fafc;
 }
 
 /* Top & Bottom Curved Page-Continuity Masks */
@@ -31,7 +29,7 @@
   position: absolute;
   left: 0;
   width: 100%;
-  height: clamp(22px, 2.5vw, 34px);
+  height: clamp(20px, 2.2vw, 30px);
   z-index: 8;
   pointer-events: none;
   display: block;
@@ -45,7 +43,7 @@
   bottom: -1px;
 }
 
-/* ── Luminous Orbs behind Transparent Glass Ledger ───────────────────────── */
+/* ── Ambient Glow Backdrop ───────────────────────────────────────────────── */
 .tgs-numbers-backdrop {
   position: absolute;
   inset: 0;
@@ -60,78 +58,28 @@
   pointer-events: none;
 }
 
-.tgs-numbers-orb.is-orb-left {
-  width: 520px;
-  height: 520px;
-  top: 6%;
+.tgs-numbers-orb.is-orb-a {
+  width: 480px;
+  height: 480px;
+  top: -16%;
   left: -6%;
   background: radial-gradient(
     circle,
-    rgba(56, 189, 248, 0.28) 0%,
-    rgba(147, 197, 253, 0.12) 48%,
-    transparent 74%
-  );
-}
-
-.tgs-numbers-orb.is-orb-right {
-  width: 560px;
-  height: 560px;
-  bottom: -8%;
-  right: -4%;
-  background: radial-gradient(
-    circle,
-    rgba(251, 146, 60, 0.22) 0%,
-    rgba(253, 186, 116, 0.1) 50%,
-    transparent 74%
-  );
-}
-
-.tgs-numbers-orb.is-orb-center {
-  width: 440px;
-  height: 440px;
-  top: 26%;
-  left: 36%;
-  background: radial-gradient(
-    circle,
-    rgba(99, 102, 241, 0.18) 0%,
+    rgba(249, 115, 22, 0.14) 0%,
     transparent 72%
   );
 }
 
-.tgs-numbers-section.is-dark .tgs-numbers-orb.is-orb-left {
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, transparent 72%);
-}
-
-.tgs-numbers-section.is-dark .tgs-numbers-orb.is-orb-right {
-  background: radial-gradient(circle, rgba(249, 115, 22, 0.2) 0%, transparent 74%);
-}
-
-.tgs-numbers-section.is-dark .tgs-numbers-orb.is-orb-center {
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, transparent 72%);
-}
-
-.tgs-numbers-subtle-grid {
-  position: absolute;
-  inset: 0;
-  opacity: 0.36;
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 86% 78% at 50% 50%,
-    #000 35%,
-    transparent 86%
+.tgs-numbers-orb.is-orb-b {
+  width: 540px;
+  height: 500px;
+  bottom: -18%;
+  right: -6%;
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.16) 0%,
+    transparent 72%
   );
-  mask-image: radial-gradient(
-    ellipse 86% 78% at 50% 50%,
-    #000 35%,
-    transparent 86%
-  );
-}
-
-.tgs-numbers-section.is-dark .tgs-numbers-subtle-grid {
-  opacity: 0.18;
 }
 
 /* ── Main Container ──────────────────────────────────────────────────────── */
@@ -143,27 +91,19 @@
   padding: 0 var(--tgs-section-px, clamp(20px, 3vw, 44px));
 }
 
-.tgs-ledger-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-  gap: clamp(28px, 3.6vw, 56px);
-  align-items: center;
-}
-
-/* ── Left Sticky Column: Header + Transparent Counter Ledger ─────────────── */
-.tgs-ledger-col {
-  position: sticky;
-  top: 96px;
-  align-self: start;
-}
-
+/* ── Compact Editorial Header ────────────────────────────────────────────── */
 .tgs-numbers-header {
-  margin-bottom: clamp(20px, 2.2vw, 28px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 22px;
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(14px);
   transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tgs-numbers-section.is-visible .tgs-numbers-header {
@@ -175,38 +115,34 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .tgs-numbers-eyebrow-text {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-style: italic;
-  color: #f97316;
+  color: #fb923c;
   white-space: nowrap;
 }
 
 .tgs-numbers-eyebrow-line {
-  width: 72px;
+  width: 68px;
   height: 1.5px;
-  background: linear-gradient(90deg, rgba(249, 115, 22, 0.65), transparent);
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.65), transparent);
 }
 
 .tgs-numbers-title {
-  margin: 0 0 8px;
-  font-size: clamp(30px, 3vw, 44px);
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 38px);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.025em;
 }
 
 .tgs-numbers-title-main {
-  color: #0b2358;
-}
-
-.tgs-numbers-section.is-dark .tgs-numbers-title-main {
   color: #f8fafc;
 }
 
@@ -216,537 +152,438 @@
 
 .tgs-numbers-subtitle {
   margin: 0;
-  font-size: clamp(14.5px, 1.15vw, 16.5px);
+  max-width: 440px;
+  font-size: clamp(14px, 1.05vw, 15.5px);
   font-weight: 500;
-  line-height: 1.55;
-  color: #334e7b;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.86);
 }
 
-.tgs-numbers-section.is-dark .tgs-numbers-subtitle {
-  color: #cbd5e1;
+/* ── Single Unified Horizontal Glass Console (Compact ~316px Height) ─────── */
+.tgs-console-unit {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.88fr) minmax(0, 1.12fr);
+  height: 318px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 24px 54px rgba(2, 6, 23, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 70ms;
 }
 
-/* ── Transparent Glass Scoreboard Ledger ─────────────────────────────────── */
-.tgs-ledger-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.tgs-numbers-section.is-visible .tgs-console-unit {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.tgs-ledger-row {
+/* ── Left Pane: Curved 3D Cylindrical Wheel Counter ──────────────────────── */
+.tgs-wheel-chamber {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 15px 20px 18px;
-  border-radius: 18px;
-  overflow: hidden;
-  cursor: pointer;
-  outline: none;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.46) 0%,
-    rgba(255, 255, 255, 0.2) 100%
-  );
-  backdrop-filter: blur(14px) saturate(155%);
-  -webkit-backdrop-filter: blur(14px) saturate(155%);
-  border: 1.5px solid rgba(255, 255, 255, 0.78);
-  box-shadow:
-    0 10px 24px rgba(15, 38, 86, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  opacity: 0;
-  transform: translateX(-18px);
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
-  transition-delay: calc(var(--row-idx, 0) * 75ms);
-}
-
-.tgs-numbers-section.is-visible .tgs-ledger-row {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-  border-color: rgba(148, 163, 184, 0.24);
-  box-shadow:
-    0 14px 28px rgba(2, 6, 23, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.tgs-ledger-row:hover,
-.tgs-ledger-row.is-active,
-.tgs-ledger-row:focus-visible {
-  transform: translateX(6px);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(255, 255, 255, 0.38) 100%
-  );
-  border-color: rgba(249, 115, 22, 0.68);
-  box-shadow:
-    0 18px 34px rgba(15, 38, 86, 0.11),
-    0 6px 18px rgba(249, 115, 22, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-
-.tgs-ledger-row.is-blue:hover,
-.tgs-ledger-row.is-blue.is-active,
-.tgs-ledger-row.is-blue:focus-visible {
-  border-color: rgba(37, 99, 235, 0.62);
-  box-shadow:
-    0 18px 34px rgba(15, 38, 86, 0.11),
-    0 6px 18px rgba(37, 99, 235, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row:hover,
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-active,
-.tgs-numbers-section.is-dark .tgs-ledger-row:focus-visible {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.06) 100%
-  );
-  border-color: rgba(251, 146, 60, 0.72);
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue:hover,
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue.is-active,
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue:focus-visible {
-  border-color: rgba(56, 189, 248, 0.7);
-}
-
-.tgs-ledger-meta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.tgs-ledger-icon {
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 18px;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  color: #f97316;
-  flex-shrink: 0;
-  transition: transform 0.28s ease, background-color 0.28s ease, color 0.28s ease;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-x;
+  background: radial-gradient(
+    ellipse 88% 72% at 50% 50%,
+    #111521 0%,
+    #080a0f 58%,
+    #050609 100%
+  );
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.tgs-ledger-row.is-blue .tgs-ledger-icon {
-  color: #2563eb;
+.tgs-wheel-chamber:active {
+  cursor: grabbing;
 }
 
-.tgs-numbers-section.is-dark .tgs-ledger-icon {
-  background: rgba(15, 23, 42, 0.65);
-  border-color: rgba(148, 163, 184, 0.24);
-  color: #fb923c;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue .tgs-ledger-icon {
-  color: #38bdf8;
-}
-
-.tgs-ledger-row.is-active .tgs-ledger-icon {
-  transform: scale(1.06);
-  background: #f97316;
-  border-color: #f97316;
-  color: #ffffff;
-}
-
-.tgs-ledger-row.is-blue.is-active .tgs-ledger-icon {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-}
-
-.tgs-ledger-text-group {
+.tgs-wheel-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
 }
 
-.tgs-ledger-tag {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #f97316;
-  margin-bottom: 2px;
-}
-
-.tgs-ledger-row.is-blue .tgs-ledger-tag {
-  color: #2563eb;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue .tgs-ledger-tag {
-  color: #38bdf8;
-}
-
-.tgs-ledger-label {
-  font-size: clamp(15px, 1.25vw, 17.5px);
-  font-weight: 800;
-  line-height: 1.2;
-  color: #0b2358;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-label {
-  color: #f1f5f9;
-}
-
-/* Oversized Scoreboard Readout */
-.tgs-ledger-score {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  line-height: 0.96;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.tgs-ledger-digits {
-  font-size: clamp(34px, 3.1vw, 48px);
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: #0b2358;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-digits {
-  color: #ffffff;
-}
-
-.tgs-ledger-suffix {
-  font-size: clamp(24px, 2.15vw, 34px);
-  font-weight: 900;
-  color: #f97316;
-}
-
-.tgs-ledger-row.is-blue .tgs-ledger-suffix {
-  color: #2563eb;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-row.is-blue .tgs-ledger-suffix {
-  color: #38bdf8;
-}
-
-/* Animated Progress Track at bottom of Ledger Row */
-.tgs-ledger-track {
+.tgs-wheel-focus-guide {
   position: absolute;
   left: 18px;
   right: 18px;
-  bottom: 5px;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(15, 38, 86, 0.08);
-  overflow: hidden;
-}
-
-.tgs-numbers-section.is-dark .tgs-ledger-track {
-  background: rgba(148, 163, 184, 0.16);
-}
-
-.tgs-ledger-track-fill {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #f97316 0%, #fb923c 100%);
-  transition: width 1.35s cubic-bezier(0.22, 1, 0.36, 1) 200ms;
-}
-
-.tgs-ledger-row.is-blue .tgs-ledger-track-fill {
-  background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
-}
-
-.tgs-numbers-section.is-visible .tgs-ledger-track-fill {
-  width: var(--fill-pct, 80%);
-}
-
-/* ── Right Column: Floating Layered 3D Offset Image Stack ────────────────── */
-.tgs-stack-col {
-  position: relative;
-}
-
-.tgs-stack-canvas {
-  position: relative;
-  width: 100%;
-  height: clamp(470px, 38vw, 550px);
-  perspective: 1300px;
-}
-
-.tgs-stack-plate {
-  position: absolute;
-  margin: 0;
-  padding: 8px;
-  border-radius: 22px;
-  cursor: pointer;
+  top: 50%;
+  height: 50px;
+  transform: translateY(-50%);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
   background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(255, 255, 255, 0.34) 100%
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0.03) 100%
   );
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 26px 50px -14px rgba(15, 38, 86, 0.24),
-    0 6px 16px rgba(15, 38, 86, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+  pointer-events: none;
+}
+
+.tgs-wheel-item {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 50%;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: left;
+  transform-origin: 20% 50%;
+  transition:
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease,
+    filter 0.5s ease;
+}
+
+.tgs-wheel-item.is-edge-hidden {
+  pointer-events: none;
+}
+
+.tgs-wheel-item-val {
+  min-width: 96px;
+  font-size: clamp(24px, 2.2vw, 31px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(226, 232, 240, 0.88);
+  flex-shrink: 0;
+  transition: color 0.35s ease;
+}
+
+.tgs-wheel-item.is-center .tgs-wheel-item-val {
+  color: #ffffff;
+}
+
+.tgs-wheel-item-suffix {
+  color: #fb923c;
+}
+
+.tgs-wheel-item.is-blue .tgs-wheel-item-suffix {
+  color: #38bdf8;
+}
+
+.tgs-wheel-item-title {
+  font-size: clamp(15px, 1.3vw, 18.5px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: rgba(203, 213, 225, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.35s ease;
+}
+
+.tgs-wheel-item.is-center .tgs-wheel-item-title {
+  color: rgba(255, 255, 255, 0.96);
+  font-weight: 800;
+}
+
+.tgs-wheel-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.tgs-wheel-fade.is-top {
+  top: 0;
+  background: linear-gradient(180deg, #050609 0%, rgba(5, 6, 9, 0.72) 48%, transparent 100%);
+}
+
+.tgs-wheel-fade.is-bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, #050609 0%, rgba(5, 6, 9, 0.72) 48%, transparent 100%);
+}
+
+.tgs-wheel-nav-btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: 32px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.7);
+  color: rgba(226, 232, 240, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.tgs-wheel-nav-btn.is-up {
+  top: 9px;
+}
+
+.tgs-wheel-nav-btn.is-down {
+  bottom: 9px;
+}
+
+.tgs-wheel-nav-btn:hover {
+  background: rgba(249, 115, 22, 0.3);
+  border-color: rgba(249, 115, 22, 0.65);
+  color: #ffffff;
+}
+
+/* ── Right Pane: Compact Artwork Showcase + Relevant Context Ribbon ─────── */
+.tgs-showcase-pane {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    #ffffff 0%,
+    #eaf2ff 68%,
+    #d2e0f6 100%
+  );
+}
+
+.tgs-showcase-layer {
+  position: absolute;
+  inset: 0;
   opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
   transition:
     opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease,
-    box-shadow 0.35s ease;
-  transition-delay: calc(var(--plate-idx, 0) * 80ms + 90ms);
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.tgs-numbers-section.is-dark .tgs-stack-plate {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  border-color: rgba(148, 163, 184, 0.3);
-  box-shadow:
-    0 28px 56px -14px rgba(2, 6, 23, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-/* Offset spatial placement & 3D angles across the 4 plates */
-.tgs-stack-plate.is-layer-1 {
-  top: 6px;
-  left: 0;
-  width: 55%;
-  z-index: 4;
-  transform: rotateY(7deg) rotateZ(-2.2deg) translateY(20px);
-}
-
-.tgs-stack-plate.is-layer-2 {
-  top: 46px;
-  right: 0;
-  width: 54%;
-  z-index: 3;
-  transform: rotateY(-7deg) rotateZ(2.2deg) translateY(20px);
-}
-
-.tgs-stack-plate.is-layer-3 {
-  bottom: 46px;
-  left: 4%;
-  width: 55%;
-  z-index: 2;
-  transform: rotateY(6deg) rotateZ(1.8deg) translateY(20px);
-}
-
-.tgs-stack-plate.is-layer-4 {
-  bottom: 6px;
-  right: 2%;
-  width: 55%;
-  z-index: 5;
-  transform: rotateY(-6deg) rotateZ(-1.6deg) translateY(20px);
-}
-
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-layer-1 {
+.tgs-showcase-layer.is-active {
   opacity: 1;
-  transform: rotateY(7deg) rotateZ(-2.2deg) translateY(0);
+  transform: scale(1);
 }
 
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-layer-2 {
-  opacity: 1;
-  transform: rotateY(-7deg) rotateZ(2.2deg) translateY(0);
-}
-
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-layer-3 {
-  opacity: 1;
-  transform: rotateY(6deg) rotateZ(1.8deg) translateY(0);
-}
-
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-layer-4 {
-  opacity: 1;
-  transform: rotateY(-6deg) rotateZ(-1.6deg) translateY(0);
-}
-
-/* Hover / Ledger Sync Focus State */
-.tgs-stack-col.has-active .tgs-stack-plate:not(.is-active) {
-  opacity: 0.72;
-}
-
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-active {
-  z-index: 20;
-  opacity: 1;
-  transform: rotateY(0deg) rotateZ(0deg) translateY(-8px) scale(1.06);
-  border-color: rgba(249, 115, 22, 0.78);
-  box-shadow:
-    0 34px 62px -12px rgba(15, 38, 86, 0.3),
-    0 12px 28px rgba(249, 115, 22, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-
-.tgs-numbers-section.is-visible .tgs-stack-plate.is-blue.is-active {
-  border-color: rgba(37, 99, 235, 0.72);
-  box-shadow:
-    0 34px 62px -12px rgba(15, 38, 86, 0.3),
-    0 12px 28px rgba(37, 99, 235, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-
-.tgs-plate-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10.6;
-  border-radius: 15px;
-  overflow: hidden;
-  background: radial-gradient(ellipse at center, #ffffff 0%, #f1f6ff 100%);
-}
-
-.tgs-plate-img {
+.tgs-showcase-img {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.tgs-plate-media.is-scene .tgs-plate-img {
+.tgs-showcase-layer.is-scene .tgs-showcase-img {
   object-fit: cover;
   object-position: center;
 }
 
-.tgs-plate-media.is-studio .tgs-plate-img,
-.tgs-plate-media.is-studio-soft .tgs-plate-img {
+.tgs-showcase-layer.is-studio .tgs-showcase-img,
+.tgs-showcase-layer.is-studio-soft .tgs-showcase-img {
   object-fit: contain;
-  object-position: center;
-  padding: 6px;
+  object-position: center 35%;
+  padding: 40px 22px 66px;
 }
 
-.tgs-plate-media.is-studio-soft .tgs-plate-img {
-  padding: 6px 2px;
+.tgs-showcase-layer.is-studio-soft .tgs-showcase-img {
+  padding: 40px 10px 64px;
 }
 
-.tgs-plate-sheen {
+/* Top Stage Pill & Quick Jump Buttons */
+.tgs-showcase-topbar {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    130deg,
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(255, 255, 255, 0.04) 40%,
-    transparent 65%
-  );
-}
-
-.tgs-plate-badge {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  z-index: 2;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 11px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.72);
+}
+
+.tgs-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 18px rgba(15, 38, 86, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #0b2358;
+  color: #fdba74;
 }
 
-.tgs-plate-badge-val {
-  font-variant-numeric: tabular-nums;
-  color: #f97316;
+.tgs-showcase-badge.is-blue {
+  color: #7dd3fc;
 }
 
-.tgs-stack-plate.is-blue .tgs-plate-badge-val {
-  color: #2563eb;
+.tgs-showcase-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.64);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.tgs-showcase-dot {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.85);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.tgs-showcase-dot:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tgs-showcase-dot.is-active {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+}
+
+/* Bottom Transparent Frosted Glass Caption Ribbon */
+.tgs-showcase-caption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(8, 12, 22, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.35);
+}
+
+.tgs-showcase-summary {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #f1f5f9;
+}
+
+.tgs-showcase-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tgs-showcase-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 /* ── Responsive Layout ───────────────────────────────────────────────────── */
-@media (max-width: 1080px) {
-  .tgs-ledger-layout {
+@media (max-width: 980px) {
+  .tgs-console-unit {
     grid-template-columns: 1fr;
-    gap: 32px;
-  }
-
-  .tgs-ledger-col {
-    position: static;
-  }
-
-  .tgs-stack-canvas {
     height: auto;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    perspective: none;
   }
 
-  .tgs-stack-plate {
-    position: relative;
-    top: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    width: 100% !important;
-    z-index: 1 !important;
-    transform: none !important;
+  .tgs-wheel-chamber {
+    height: 270px;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .tgs-numbers-section.is-visible .tgs-stack-plate {
-    transform: none !important;
-  }
-
-  .tgs-numbers-section.is-visible .tgs-stack-plate.is-active {
-    transform: translateY(-4px) scale(1.02) !important;
+  .tgs-showcase-pane {
+    height: 270px;
   }
 }
 
 @media (max-width: 640px) {
   .tgs-numbers-section {
-    padding: 52px 0 60px;
+    padding: 44px 0 52px;
   }
 
-  .tgs-ledger-row {
-    padding: 14px 14px 16px;
-    gap: 12px;
+  .tgs-wheel-chamber {
+    height: 245px;
   }
 
-  .tgs-ledger-icon {
-    width: 34px;
-    height: 34px;
-    font-size: 15px;
+  .tgs-wheel-item {
+    left: 12px;
+    right: 12px;
+    padding: 0 10px;
+    gap: 10px;
   }
 
-  .tgs-stack-canvas {
-    grid-template-columns: 1fr;
-    gap: 16px;
+  .tgs-wheel-item-val {
+    min-width: 78px;
+  }
+
+  .tgs-showcase-pane {
+    height: 260px;
+  }
+
+  .tgs-showcase-dots {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tgs-numbers-header,
-  .tgs-ledger-row,
-  .tgs-ledger-track-fill,
-  .tgs-stack-plate {
+  .tgs-console-unit,
+  .tgs-wheel-item,
+  .tgs-showcase-layer {
     transition: none !important;
   }
 }

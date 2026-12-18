@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  UpOutlined,
+  DownOutlined,
   EditOutlined,
   ReadOutlined,
   TeamOutlined,
@@ -36,7 +38,7 @@ function useReveal(threshold = 0.12) {
 }
 
 /* ── Smooth eased counter hook ──────────────────────────────────────────────── */
-function useCountUp(target, active, duration = 1550) {
+function useCountUp(target, active, duration = 1450) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -77,83 +79,170 @@ function useCountUp(target, active, duration = 1550) {
   return value;
 }
 
-const ByTheNumbersSection = ({ stats = {}, darkMode = false }) => {
+/* 7 offsets [-3..+3] keyed monotonically by (wheelStep + delta) for continuous cylindrical scroll */
+const WHEEL_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
+
+const FALLBACK_CATEGORY_TAGS = ['AI & Data', 'Cybersecurity', 'Cloud', 'MarTech'];
+
+const ByTheNumbersSection = ({
+  stats = {},
+  categories = [],
+  darkMode = false,
+}) => {
   const [ref, visible] = useReveal();
-  const [activeIdx, setActiveIdx] = useState(null);
+  const [wheelStep, setWheelStep] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const dragRef = useRef({ active: false, startY: 0, moved: false });
 
   const targetPublished = Number(stats.totalPublished) || 0;
   const targetAuthors = Number(stats.totalAuthors) || 0;
   const targetCategories = Number(stats.totalCategories) || 0;
 
-  const publishedNum = useCountUp(targetPublished, visible, 1600);
-  const readsNum = useCountUp(150, visible, 1400);
-  const authorsNum = useCountUp(targetAuthors, visible, 1500);
-  const categoriesNum = useCountUp(targetCategories, visible, 1250);
+  const publishedNum = useCountUp(targetPublished, visible, 1500);
+  const readsNum = useCountUp(150, visible, 1350);
+  const authorsNum = useCountUp(targetAuthors, visible, 1450);
+  const categoriesNum = useCountUp(targetCategories, visible, 1200);
 
-  const entries = [
+  const categoryTags = useMemo(() => {
+    const extracted = (Array.isArray(categories) ? categories : [])
+      .map((c) => (typeof c === 'string' ? c : c?.name || c?.title || c?.label))
+      .filter(Boolean)
+      .slice(0, 4);
+    return extracted.length > 0 ? extracted : FALLBACK_CATEGORY_TAGS;
+  }, [categories]);
+
+  const metrics = [
     {
       id: 'published',
       step: '01',
       verb: 'Write',
-      image: '/write.png',
-      imageAlt: 'Writing and drafting articles at workspace desk',
-      fitMode: 'scene',
       label: 'Articles Published',
+      image: '/write.png',
+      imageAlt: 'Writing and publishing technical articles on TGSTechInfo',
+      fitType: 'scene',
       formattedValue: publishedNum.toLocaleString('en-US'),
       suffix: '+',
-      fillPct: '88%',
       accent: 'orange',
-      layerClass: 'is-layer-1',
       icon: <EditOutlined />,
+      summary: 'Curated tech guides, playbooks & research live on TGSTechInfo.',
+      tags: ['Editorial Coverage', 'Technical Guides'],
     },
     {
       id: 'reads',
       step: '02',
       verb: 'Read',
-      image: '/read.png',
-      imageAlt: 'Reading and exploring curated publications',
-      fitMode: 'studio',
       label: 'Total Reads',
+      image: '/read.png',
+      imageAlt: 'Technology leaders reading research and articles',
+      fitType: 'studio',
       formattedValue: String(readsNum),
       suffix: 'M+',
-      fillPct: '96%',
       accent: 'blue',
-      layerClass: 'is-layer-2',
       icon: <ReadOutlined />,
+      summary: 'Verified B2B buyers, CISOs & engineers reading globally.',
+      tags: ['Global Audience', 'Verified Traffic'],
     },
     {
       id: 'contributors',
       step: '03',
       verb: 'Contribute',
-      image: '/contribute.png',
-      imageAlt: 'Verified contributors and technology authors',
-      fitMode: 'studio-soft',
       label: 'Verified Contributors',
+      image: '/contribute.png',
+      imageAlt: 'Verified industry contributors and authors',
+      fitType: 'studio-soft',
       formattedValue: authorsNum.toLocaleString('en-US'),
       suffix: '+',
-      fillPct: '80%',
       accent: 'orange',
-      layerClass: 'is-layer-3',
       icon: <TeamOutlined />,
+      summary: 'Vetted founders, engineers & analysts sharing insights.',
+      tags: ['Industry Practitioners', 'Vetted Voices'],
     },
     {
       id: 'categories',
       step: '04',
       verb: 'Explore',
-      image: '/explore.png',
-      imageAlt: 'Exploring specialized technology categories',
-      fitMode: 'studio',
       label: 'Tech Categories',
+      image: '/explore.png',
+      imageAlt: 'Exploring technology topic hubs and categories',
+      fitType: 'studio',
       formattedValue: categoriesNum.toLocaleString('en-US'),
       suffix: '',
-      fillPct: '74%',
       accent: 'blue',
-      layerClass: 'is-layer-4',
       icon: <CompassOutlined />,
+      summary: 'Focused vertical hubs spanning enterprise technology.',
+      tags: categoryTags,
     },
   ];
 
-  const hasHover = activeIdx !== null;
+  // Smooth continuous wheel cycle
+  useEffect(() => {
+    if (!visible || paused) return undefined;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+
+    let intervalId = null;
+    const initialTimer = window.setTimeout(() => {
+      setWheelStep((prev) => prev + 1);
+      intervalId = window.setInterval(() => {
+        setWheelStep((prev) => prev + 1);
+      }, 2800);
+    }, 1500);
+
+    return () => {
+      window.clearTimeout(initialTimer);
+      if (intervalId) window.clearInterval(intervalId);
+    };
+  }, [visible, paused]);
+
+  const activeMetricIdx = ((wheelStep % 4) + 4) % 4;
+  const activeMetric = metrics[activeMetricIdx];
+
+  const moveWheelBy = (delta) => {
+    if (delta === 0) return;
+    setWheelStep((prev) => prev + delta);
+  };
+
+  const jumpToMetric = (targetMetricIdx) => {
+    let diff = targetMetricIdx - activeMetricIdx;
+    if (diff > 2) diff -= 4;
+    if (diff < -2) diff += 4;
+    if (diff !== 0) {
+      setWheelStep((prev) => prev + diff);
+    }
+  };
+
+  const handleDrumPointerDown = (e) => {
+    dragRef.current = { active: true, startY: e.clientY, moved: false };
+    setPaused(true);
+  };
+
+  const handleDrumPointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dy) >= 38) {
+      moveWheelBy(dy < 0 ? 1 : -1);
+      dragRef.current.startY = e.clientY;
+      dragRef.current.moved = true;
+    }
+  };
+
+  const handleDrumPointerEnd = () => {
+    dragRef.current.active = false;
+  };
+
+  const handleDrumKeyDown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      moveWheelBy(1);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      moveWheelBy(-1);
+    }
+  };
 
   return (
     <section
@@ -188,134 +277,222 @@ const ByTheNumbersSection = ({ stats = {}, darkMode = false }) => {
         />
       </svg>
 
-      {/* Luminous Atmospheric Glows behind Transparent Counter Ledger */}
+      {/* Ambient Glow Backdrop */}
       <div className="tgs-numbers-backdrop" aria-hidden="true">
-        <div className="tgs-numbers-orb is-orb-left" />
-        <div className="tgs-numbers-orb is-orb-right" />
-        <div className="tgs-numbers-orb is-orb-center" />
-        <div className="tgs-numbers-subtle-grid" />
+        <div className="tgs-numbers-orb is-orb-a" />
+        <div className="tgs-numbers-orb is-orb-b" />
       </div>
 
-      {/* Main Content Container */}
+      {/* Main Compact Container */}
       <div className="tgs-numbers-inner">
-        <div className="tgs-ledger-layout">
-          {/* Left Sticky Column: Header + Transparent Frosted Glass Giant Counter Scoreboard */}
-          <div className="tgs-ledger-col">
-            <header className="tgs-numbers-header">
-              <div className="tgs-numbers-eyebrow-row">
-                <span className="tgs-numbers-eyebrow-text">
-                  PLATFORM IMPACT
-                </span>
-                <span
-                  className="tgs-numbers-eyebrow-line"
-                  aria-hidden="true"
-                />
-              </div>
-              <h2 id="tgs-numbers-heading" className="tgs-numbers-title">
-                <span className="tgs-numbers-title-main">By the </span>
-                <span className="tgs-numbers-title-accent">Numbers</span>
-              </h2>
-              <p className="tgs-numbers-subtitle">
-                The content, people and insights that power TGSTechInfo.
-              </p>
-            </header>
-
-            {/* Transparent Glass Counter Scoreboard Ledger */}
-            <div className="tgs-ledger-list" role="list">
-              {entries.map((item, idx) => {
-                const isActive = activeIdx === idx;
-                return (
-                  <div
-                    key={item.id}
-                    role="listitem"
-                    tabIndex={0}
-                    className={`tgs-ledger-row is-${item.accent}${
-                      isActive ? ' is-active' : ''
-                    }`}
-                    style={{
-                      '--row-idx': idx,
-                      '--fill-pct': item.fillPct,
-                    }}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onMouseLeave={() => setActiveIdx(null)}
-                    onFocus={() => setActiveIdx(idx)}
-                    onBlur={() => setActiveIdx(null)}
-                  >
-                    {/* Left Label & Stage Pill */}
-                    <div className="tgs-ledger-meta">
-                      <span className="tgs-ledger-icon" aria-hidden="true">
-                        {item.icon}
-                      </span>
-                      <div className="tgs-ledger-text-group">
-                        <span className="tgs-ledger-tag">
-                          {item.step} · {item.verb}
-                        </span>
-                        <span className="tgs-ledger-label">{item.label}</span>
-                      </div>
-                    </div>
-
-                    {/* Right Giant Counter Scoreboard Readout */}
-                    <div className="tgs-ledger-score">
-                      <span className="tgs-ledger-digits">
-                        {item.formattedValue}
-                      </span>
-                      {item.suffix && (
-                        <span className="tgs-ledger-suffix">{item.suffix}</span>
-                      )}
-                    </div>
-
-                    {/* Animated Progress Track across bottom edge */}
-                    <span className="tgs-ledger-track" aria-hidden="true">
-                      <span className="tgs-ledger-track-fill" />
-                    </span>
-                  </div>
-                );
-              })}
+        {/* Compact Header */}
+        <header className="tgs-numbers-header">
+          <div>
+            <div className="tgs-numbers-eyebrow-row">
+              <span className="tgs-numbers-eyebrow-text">PLATFORM IMPACT</span>
+              <span className="tgs-numbers-eyebrow-line" aria-hidden="true" />
             </div>
+            <h2 id="tgs-numbers-heading" className="tgs-numbers-title">
+              <span className="tgs-numbers-title-main">By the </span>
+              <span className="tgs-numbers-title-accent">Numbers</span>
+            </h2>
           </div>
+          <p className="tgs-numbers-subtitle">
+            The content, people and insights that power TGSTechInfo.
+          </p>
+        </header>
 
-          {/* Right Column: Layered Offset 3D Floating Glass Image Stack */}
+        {/* Compact Single Unified Glass Console: Curved Wheel Counter + Live Visual Pane */}
+        <div
+          className="tgs-console-unit"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => {
+            setPaused(false);
+            handleDrumPointerEnd();
+          }}
+        >
+          {/* Left Pane: 3D Curved Cylindrical Wheel Counter */}
           <div
-            className={`tgs-stack-col${hasHover ? ' has-active' : ''}`}
-            onMouseLeave={() => setActiveIdx(null)}
+            className="tgs-wheel-chamber"
+            tabIndex={0}
+            role="listbox"
+            aria-label="Platform counters wheel"
+            onKeyDown={handleDrumKeyDown}
+            onPointerDown={handleDrumPointerDown}
+            onPointerMove={handleDrumPointerMove}
+            onPointerUp={handleDrumPointerEnd}
+            onPointerCancel={handleDrumPointerEnd}
           >
-            <div className="tgs-stack-canvas">
-              {entries.map((item, idx) => {
-                const isActive = activeIdx === idx;
-                return (
-                  <figure
-                    key={item.id}
-                    className={`tgs-stack-plate ${item.layerClass} is-${item.accent}${
-                      isActive ? ' is-active' : ''
-                    }`}
-                    style={{ '--plate-idx': idx }}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={() => setActiveIdx(isActive ? null : idx)}
-                  >
-                    <div className={`tgs-plate-media is-${item.fitMode}`}>
-                      <img
-                        src={item.image}
-                        alt={item.imageAlt}
-                        className="tgs-plate-img"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div className="tgs-plate-sheen" aria-hidden="true" />
-                    </div>
+            <button
+              type="button"
+              className="tgs-wheel-nav-btn is-up"
+              aria-label="Previous metric"
+              onClick={() => moveWheelBy(-1)}
+            >
+              <UpOutlined />
+            </button>
 
-                    {/* Floating Transparent Glass Pill Caption */}
-                    <figcaption className="tgs-plate-badge">
-                      <span className="tgs-plate-badge-verb">
-                        {item.step} · {item.verb}
-                      </span>
-                      <span className="tgs-plate-badge-val">
-                        {item.formattedValue}
+            <div className="tgs-wheel-viewport">
+              <div className="tgs-wheel-focus-guide" aria-hidden="true" />
+
+              {WHEEL_OFFSETS.map((delta) => {
+                const virtualStep = wheelStep + delta;
+                const metricIdx = ((virtualStep % 4) + 4) % 4;
+                const item = metrics[metricIdx];
+
+                const isHiddenEdge = delta === 3 || delta === -3;
+                const absD = Math.abs(delta);
+                const translateY =
+                  delta * 46 - Math.sign(delta) * Math.pow(absD, 1.3) * 2.5;
+                const translateX =
+                  delta < 0
+                    ? -absD * 3.8
+                    : delta > 0
+                    ? absD * 3.2
+                    : 0;
+                const rotateZ = delta * 2.35;
+                const scale =
+                  delta === 0
+                    ? 1
+                    : absD === 1
+                    ? 0.9
+                    : absD === 2
+                    ? 0.8
+                    : 0.7;
+                const opacity =
+                  isHiddenEdge
+                    ? 0
+                    : delta === 0
+                    ? 1
+                    : absD === 1
+                    ? 0.52
+                    : 0.22;
+                const blurPx =
+                  delta === 0
+                    ? 0
+                    : absD === 1
+                    ? 0.7
+                    : absD === 2
+                    ? 1.9
+                    : 3.1;
+
+                return (
+                  <button
+                    key={`wheel-item-${virtualStep}`}
+                    type="button"
+                    role="option"
+                    aria-selected={delta === 0}
+                    tabIndex={delta === 0 ? 0 : -1}
+                    className={`tgs-wheel-item is-${item.accent}${
+                      delta === 0 ? ' is-center' : ''
+                    }${isHiddenEdge ? ' is-edge-hidden' : ''}`}
+                    style={{
+                      transform: `translate3d(${translateX.toFixed(
+                        1
+                      )}px, ${translateY.toFixed(1)}px, 0) rotate(${rotateZ.toFixed(
+                        2
+                      )}deg) scale(${scale})`,
+                      opacity,
+                      filter: blurPx > 0 ? `blur(${blurPx}px)` : 'none',
+                      zIndex: 10 - absD,
+                    }}
+                    onClick={() => {
+                      if (dragRef.current.moved) {
+                        dragRef.current.moved = false;
+                        return;
+                      }
+                      if (delta !== 0) moveWheelBy(delta);
+                    }}
+                  >
+                    <span className="tgs-wheel-item-val">
+                      {item.formattedValue}
+                      <span className="tgs-wheel-item-suffix">
                         {item.suffix}
                       </span>
-                    </figcaption>
-                  </figure>
+                    </span>
+                    <span className="tgs-wheel-item-title">{item.label}</span>
+                  </button>
                 );
               })}
+
+              <div className="tgs-wheel-fade is-top" aria-hidden="true" />
+              <div className="tgs-wheel-fade is-bottom" aria-hidden="true" />
+            </div>
+
+            <button
+              type="button"
+              className="tgs-wheel-nav-btn is-down"
+              aria-label="Next metric"
+              onClick={() => moveWheelBy(1)}
+            >
+              <DownOutlined />
+            </button>
+          </div>
+
+          {/* Right Pane: Compact Synchronized Artwork & Context Overlay */}
+          <div className="tgs-showcase-pane">
+            {metrics.map((m, idx) => {
+              const isActive = idx === activeMetricIdx;
+              return (
+                <div
+                  key={m.id}
+                  className={`tgs-showcase-layer is-${m.fitType}${
+                    isActive ? ' is-active' : ''
+                  }`}
+                  aria-hidden={!isActive}
+                >
+                  <img
+                    src={m.image}
+                    alt={m.imageAlt}
+                    className="tgs-showcase-img"
+                    decoding="async"
+                  />
+                </div>
+              );
+            })}
+
+            {/* Top Row: Stage Pill + Quick Selector Dots */}
+            <div className="tgs-showcase-topbar">
+              <span className={`tgs-showcase-badge is-${activeMetric.accent}`}>
+                {activeMetric.icon}
+                <span>
+                  {activeMetric.step} · {activeMetric.verb}
+                </span>
+              </span>
+
+              <div
+                className="tgs-showcase-dots"
+                role="tablist"
+                aria-label="Jump to counter"
+              >
+                {metrics.map((m, idx) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeMetricIdx}
+                    aria-label={m.label}
+                    className={`tgs-showcase-dot${
+                      idx === activeMetricIdx ? ' is-active' : ''
+                    }`}
+                    onClick={() => jumpToMetric(idx)}
+                  >
+                    <span>{m.verb}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Bottom Transparent Glass Info Ribbon */}
+            <div className="tgs-showcase-caption">
+              <p className="tgs-showcase-summary">{activeMetric.summary}</p>
+              <div className="tgs-showcase-tags">
+                {activeMetric.tags.map((tag) => (
+                  <span key={tag} className="tgs-showcase-tag">
+                    {tag}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>

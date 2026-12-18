@@ -582,8 +582,7 @@ const HomeShowcaseSection = ({
                 fill="none"
                 stroke="#0EA5E9"
                 strokeWidth="7"
-                strokeOpacity="0.18"
-                filter="url(#tgsBlueTrailGlow)"
+                strokeOpacity="0.16"
               />
 
               {/* Base crisp continuous curved pathways */}
@@ -629,7 +628,6 @@ const HomeShowcaseSection = ({
                 stroke="url(#tgsTrailGradBright)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
-                filter="url(#tgsBlueTrailGlow)"
                 className="tgs-trail-stream"
               />
               <path
@@ -638,7 +636,6 @@ const HomeShowcaseSection = ({
                 stroke="url(#tgsTrailGradBright)"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                filter="url(#tgsBlueTrailGlow)"
                 className="tgs-trail-stream--delayed"
               />
               <path
@@ -647,7 +644,6 @@ const HomeShowcaseSection = ({
                 stroke="url(#tgsTrailGradBright)"
                 strokeWidth="1.4"
                 strokeLinecap="round"
-                filter="url(#tgsBlueTrailGlow)"
                 className="tgs-trail-stream--fast"
               />
 
@@ -661,7 +657,7 @@ const HomeShowcaseSection = ({
                 >
                   <circle r={node.halo * 1.5} fill="#38BDF8" opacity="0.16" />
                   <circle r={node.halo} fill="#7DD3FC" opacity="0.34" />
-                  <circle r={node.radius} fill="#F0F9FF" filter="url(#tgsOrbFlare)" />
+                  <circle r={node.radius} fill="#F0F9FF" />
                 </g>
               ))}
             </svg>

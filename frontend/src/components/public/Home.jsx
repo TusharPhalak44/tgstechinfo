@@ -25,6 +25,7 @@ import CaseStudiesSection from './CaseStudiesSection';
 import WhyChooseUsSection from './WhyChooseUsSection';
 import PublishingSolutionsSection from './PublishingSolutionsSection';
 import HomepageSnowfall from './HomepageSnowfall';
+import HomepageBellsOverlay from './HomepageBellsOverlay';
 
 // Newsletter Subscribe Form Component
 const NewsletterSubscribeForm = ({ darkMode = false, variant = 'default' }) => {
@@ -245,108 +246,83 @@ const CAT_TABS = [
   { label: 'Interviews', key: 'interview', param: 'content_type', color: 'var(--color-primary)' },
 ];
 
-// ── TGS Tech Info Platform Pillars (Concept Showcase) ──
+// ── TGS Tech Info Contributor Journey (Hero Playing Cards) ──
 const PIPELINE_CARDS = [
   {
     step: '01',
-    tag: 'EXPLORE & READ',
-    status: '1,200+ INSIGHTS',
-    title: 'Read Deep Tech Insights',
-    desc: 'Enterprise Tech • AI & Cloud • Cybersecurity • Software Reviews',
-    subtitle: 'Stay ahead with daily research-backed tech articles, analysis, and breaking news.',
+    tag: 'FREE TO JOIN',
+    status: '1-MIN SIGNUP',
+    title: 'Join Free',
+    subtitle: 'Create your profile in under a minute. Add your name, photo and expertise.',
     accentColor: '#38BDF8',
-    leftHeader: 'Free Knowledge',
-    leftSubtitle: 'Curated Topics',
-    leftTitle: '14+ Tech Categories',
-    leftDesc: 'In-depth coverage of AI, Cloud Infrastructure, HR Tech, ERP & Cybersecurity.',
-    leftBadges: ['1,200+ Articles', 'Fact-Checked', 'Free Access'],
-    rightHeader: 'Value For You',
-    rightSubtitle: 'Always Ahead',
-    rightTitle: 'Make Smarter Decisions',
-    rightDesc: 'Actionable takeaways designed for developers, IT managers & technology leaders.',
-    rightBadges: ['3-5 Min Reads', 'Zero Clickbait', 'Expert Verified ✓'],
+    leftHeader: 'Profile Setup',
+    leftTitle: 'Name, Photo & Bio',
+    rightHeader: 'Membership',
+    rightTitle: '100% Free Forever',
+    rightBadges: ['#nocost', '1-min signup'],
+    footerTag: '#nocost · 1-min signup',
   },
   {
     step: '02',
-    tag: 'BECOME AN AUTHOR',
-    status: 'OPEN TO ALL',
-    title: 'Publish Your Own Content',
-    desc: 'Open Contributor Community • Visual Builder • Global Byline',
-    subtitle: 'Write and submit your insights. Get published with your own permanent author byline.',
+    tag: 'AUTHOR EDITOR',
+    status: 'MARKDOWN',
+    title: 'Write Your Way',
+    subtitle: 'Draft in a clean Markdown editor. Add code, visuals and your own point of view.',
     accentColor: '#F59E0B',
-    leftHeader: 'Write & Submit',
-    leftSubtitle: 'Author Studio',
-    leftTitle: 'Draft in Rich Editor',
-    leftDesc: 'Submit blogs, tutorials, and opinion pieces with formatting, images & code blocks.',
-    leftBadges: ['Fast 24h Review', 'SEO Optimized', 'Easy Editor'],
-    rightHeader: 'Your Recognition',
-    rightSubtitle: 'Global Reach',
-    rightTitle: 'Reach 2.4M+ Global Readers',
-    rightDesc: 'Build your industry authority, verified author profile, and expand professional network.',
-    rightBadges: ['Permanent Byline ✓', 'Author Profile', 'Social Reach'],
+    leftHeader: 'Clean Editor',
+    leftTitle: 'Markdown & Visuals',
+    rightHeader: 'Your Voice',
+    rightTitle: 'Code, Images & POV',
+    rightBadges: ['#markdown', 'Drafting'],
+    footerTag: '#markdown · Drafting',
   },
   {
     step: '03',
-    tag: 'BUYING DECISIONS',
-    status: 'DATA-DRIVEN',
-    title: 'Comparison Reports & Guides',
-    desc: 'HR Tech • ERP • CRM • Cloud & DevOps Software Evaluations',
-    subtitle: 'Unbiased side-by-side software evaluations to help companies pick the right tools.',
+    tag: 'EDITORIAL CHECK',
+    status: 'NO GATEKEEPERS',
+    title: 'Submit',
+    subtitle: 'Send it for a quick editorial check. No pitching, no gatekeepers.',
     accentColor: '#10B981',
-    leftHeader: 'Software Matrix',
-    leftSubtitle: 'Direct Evaluation',
-    leftTitle: 'Side-by-Side Analysis',
-    leftDesc: 'Compare top tools: ADP vs Paylocity, Workday vs SAP, NetSuite vs Sage & more.',
-    leftBadges: ['Feature Matrix', 'Transparent Pricing', 'Pros & Cons'],
-    rightHeader: 'Buyer Confidence',
-    rightSubtitle: 'Save Months',
-    rightTitle: 'Choose The Right Tech Stack',
-    rightDesc: 'Data-backed comparisons and consultation requests ensure confident buying decisions.',
-    rightBadges: ['Zero Guesswork', 'Free Consultation', 'ROI Evaluated ✓'],
+    leftHeader: 'Zero Friction',
+    leftTitle: 'No Pitching Needed',
+    rightHeader: 'Turnaround',
+    rightTitle: 'Quick Editorial Check',
+    rightBadges: ['Fast 24h review', 'Direct Submit ✓'],
+    footerTag: 'Fast 24h review',
   },
   {
     step: '04',
-    tag: 'FOR TECH BRANDS',
-    status: 'LEAD ENGINE',
-    title: 'Whitepapers & B2B Enquiries',
-    desc: 'Free Research Downloads • In-depth Case Studies • B2B Enquiry Engine',
-    subtitle: 'Download research papers for free, or publish your whitepaper to capture leads.',
+    tag: 'LIVE ON TGS',
+    status: 'YOUR BYLINE',
+    title: 'Get Published',
+    subtitle: 'Go live with your name, bio and photo on every article.',
     accentColor: '#F7941D',
-    leftHeader: 'Research Library',
-    leftSubtitle: 'Free Access',
-    leftTitle: 'Download Whitepapers',
-    leftDesc: 'Access downloadable enterprise guides, vendor whitepapers, and customer case studies.',
-    leftBadges: ['Free PDF Access', 'Real Case Studies', 'Deep Research'],
-    rightHeader: 'B2B Lead Engine',
-    rightSubtitle: 'CRM Connected',
-    rightTitle: 'Connect With Tech Buyers',
-    rightDesc: 'Tech companies capture high-intent enquiries from verified enterprise decision makers.',
-    rightBadges: ['Verified CXO Leads ✓', 'Instant CRM Sync', 'High Intent'],
+    leftHeader: 'Author Credit',
+    leftTitle: 'Name, Bio & Photo',
+    rightHeader: 'Ownership',
+    rightTitle: 'Permanent Byline',
+    rightBadges: ['Your byline', 'Your credit ✓'],
+    footerTag: 'Your byline, your credit',
   },
   {
     step: '05',
-    tag: 'COMMUNITY & SCALE',
-    status: '115+ COUNTRIES',
-    title: 'Global Tech Intelligence Hub',
-    desc: '2.4M+ Annual Readers • 500+ Top Contributors • Weekly Briefings',
-    subtitle: 'A vibrant knowledge ecosystem connecting technology creators, enterprise buyers, and thinkers.',
+    tag: 'GLOBAL REACH',
+    status: '2.4M+ READERS',
+    title: 'Grow With the Community',
+    subtitle: 'Get read by CIOs, CTOs and engineers worldwide. Earn comments, followers and authority.',
     accentColor: '#06B6D4',
-    leftHeader: 'Global Readership',
-    leftSubtitle: 'Worldwide',
-    leftTitle: '115+ Countries Connected',
-    leftDesc: 'Read by CIOs, CTOs, engineers, startup founders, and enterprise IT leaders worldwide.',
-    leftBadges: ['500+ Writers', 'Global Edge CDN', 'Fast Loading'],
-    rightHeader: 'Trusted Media',
-    rightSubtitle: 'Pure Value',
-    rightTitle: 'Zero Spam, Pure Tech',
-    rightDesc: 'Free weekly briefings, newsletter digests, and curated industry spotlights.',
-    rightBadges: ['100% Free Access ✓', 'Community Driven', 'High Trust'],
+    leftHeader: 'Audience',
+    leftTitle: 'CIOs, CTOs & Engineers',
+    rightHeader: 'Growth',
+    rightTitle: 'Followers & Authority',
+    rightBadges: ['2.4M+ readers', 'Global Reach ✓'],
+    footerTag: '2.4M+ annual readers',
   }
 ];
 
 // ── Hero Animated Headline ──
 const HeroHeadline = () => {
-  const fullText = "Submit it. Get published.";
+  const fullText = "Your Ideas Deserve 2.4M Readers. Join the Community.";
   const [displayedText, setDisplayedText] = useState("");
   const [typingComplete, setTypingComplete] = useState(false);
 
@@ -372,7 +348,7 @@ const HeroHeadline = () => {
               startSequence();
             }, 7000);
           }
-        }, 95);
+        }, 65);
       }, 250);
     };
 
@@ -385,7 +361,7 @@ const HeroHeadline = () => {
     };
   }, []);
 
-  const splitIndex = "Submit it. ".length;
+  const splitIndex = "Your Ideas Deserve 2.4M Readers. ".length;
   const part1 = displayedText.slice(0, splitIndex);
   const part2 = displayedText.slice(splitIndex);
 
@@ -403,11 +379,8 @@ const HeroHeadline = () => {
       <h1
         style={{
           margin: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          flexWrap: 'wrap',
-          minHeight: 'clamp(44px, 4vw, 52px)',
+          display: 'block',
+          minHeight: 'clamp(42px, 3.6vw, 48px)',
           width: '100%',
           maxWidth: '100%',
           fontStyle: 'italic',
@@ -415,11 +388,11 @@ const HeroHeadline = () => {
       >
         <span
           style={{
-            fontSize: 'clamp(24px, 2.9vw, 38px)',
+            fontSize: 'clamp(22px, 2.45vw, 35px)',
             fontWeight: 800,
             fontStyle: 'italic',
-            letterSpacing: '-0.7px',
-            lineHeight: 1.15,
+            letterSpacing: '-0.6px',
+            lineHeight: 1.18,
             wordBreak: 'break-word',
           }}
         >
@@ -434,28 +407,27 @@ const HeroHeadline = () => {
                 WebkitTextFillColor: 'transparent',
                 animation: 'shimmerGrad 4s linear infinite',
                 fontStyle: 'italic',
-                paddingRight: '6px',
+                paddingRight: '4px',
               }}
             >
               {part2}
             </span>
           )}
+          {/* Glowing typing cursor inline so it never wraps onto an orphan line */}
+          <span
+            style={{
+              display: 'inline-block',
+              width: '3px',
+              height: 'clamp(20px, 2.2vw, 30px)',
+              background: '#F7941D',
+              marginLeft: '4px',
+              borderRadius: '2px',
+              animation: typingComplete ? 'cursorBlink 1s step-end infinite' : 'none',
+              boxShadow: '0 0 8px #F7941D',
+              verticalAlign: 'text-bottom',
+            }}
+          />
         </span>
-        {/* Glowing typing cursor (pure CSS blink — no React re-renders) */}
-        <span
-          style={{
-            display: 'inline-block',
-            width: '3px',
-            height: 'clamp(22px, 2.4vw, 32px)',
-            background: '#F7941D',
-            marginLeft: '4px',
-            borderRadius: '2px',
-            animation: typingComplete ? 'cursorBlink 1s step-end infinite' : 'none',
-            boxShadow: '0 0 8px #F7941D',
-            verticalAlign: 'middle',
-            flexShrink: 0,
-          }}
-        />
       </h1>
     </div>
   );
@@ -595,7 +567,7 @@ const HeroSection = () => {
                 flexShrink: 0,
               }}
             >
-              Live B2B Intelligence
+              JOIN 500+ TECH CONTRIBUTORS · FREE TO JOIN
             </span>
 
             <div
@@ -626,7 +598,7 @@ const HeroSection = () => {
               textAlign: 'left',
             }}
           >
-            Write your own article, hit submit, and watch it go live on TGS with your name on it. Join the contributor community and publish whenever you have something to say.
+            No pitching. No waiting. No gatekeepers. Sign up, submit your article, and watch it go live under your own name, in front of the engineers, CTOs and founders who read TGS Techinfo every year.
           </p>
 
           {/* Topic Pills Row */}
@@ -706,10 +678,8 @@ const HeroSection = () => {
                   padding: hasRightOverlap ? '12px 30px 12px 14px' : '12px 14px',
                   borderRadius: 16,
                   background: isHovered
-                    ? 'linear-gradient(160deg, rgba(186, 230, 253, 0.32) 0%, rgba(125, 211, 252, 0.24) 52%, rgba(56, 189, 248, 0.2) 100%)'
-                    : 'linear-gradient(160deg, rgba(186, 230, 253, 0.2) 0%, rgba(125, 211, 252, 0.14) 54%, rgba(56, 189, 248, 0.1) 100%)',
-                  backdropFilter: 'blur(6px)',
-                  WebkitBackdropFilter: 'blur(6px)',
+                    ? 'linear-gradient(160deg, rgba(18, 49, 108, 0.94) 0%, rgba(14, 39, 88, 0.92) 52%, rgba(10, 30, 72, 0.95) 100%)'
+                    : 'linear-gradient(160deg, rgba(18, 49, 108, 0.84) 0%, rgba(13, 36, 82, 0.8) 54%, rgba(9, 26, 62, 0.84) 100%)',
                   border: isHovered
                     ? '1.5px solid rgba(125, 211, 252, 0.9)'
                     : '1.5px solid rgba(125, 211, 252, 0.42)',
@@ -894,7 +864,7 @@ const HeroSection = () => {
                     paddingTop: 1,
                   }}
                 >
-                  <span>{card.leftSubtitle} ➔ {card.rightSubtitle}</span>
+                  <span>{card.footerTag}</span>
                   <span
                     style={{
                       fontFamily: "'JetBrains Mono', monospace",
@@ -924,10 +894,10 @@ const HeroSection = () => {
             marginTop: 4,
           }}
         >
-          {/* Primary CTA: Explore Insights */}
+          {/* Primary CTA: Publish Your First Free Article */}
           <button
             type="button"
-            onClick={() => navigate('/articles')}
+            onClick={() => navigate('/register')}
             className="hero-cta-btn hero-cta-primary"
             style={{
               padding: '10px 26px',
@@ -945,14 +915,14 @@ const HeroSection = () => {
               boxShadow: '0 8px 20px rgba(247, 148, 29, 0.36)',
             }}
           >
-            <span>Explore Insights</span>
+            <span>Publish Your First Free Article</span>
             <ArrowRightOutlined style={{ fontSize: 13 }} />
           </button>
 
-          {/* Secondary CTA: Publish Content (Soft Gradient Orange Shade replacing White Button, Borderless) */}
+          {/* Secondary CTA: Browse Community Feed */}
           <button
             type="button"
-            onClick={() => navigate('/register')}
+            onClick={() => navigate('/articles')}
             className="hero-cta-btn hero-cta-secondary"
             style={{
               padding: '10px 26px',
@@ -970,9 +940,23 @@ const HeroSection = () => {
               boxShadow: '0 8px 20px rgba(255, 194, 122, 0.3)',
             }}
           >
-            <span>Publish Content</span>
+            <span>Browse Community Feed</span>
           </button>
         </div>
+
+        {/* Hero Trust Proof Line */}
+        <p
+          style={{
+            margin: '12px 0 0',
+            textAlign: 'center',
+            fontSize: 12.5,
+            fontWeight: 600,
+            color: 'rgba(224, 242, 254, 0.82)',
+            letterSpacing: '0.02em',
+          }}
+        >
+          2.4M+ annual readers · 500+ contributors · 115+ countries · Free to join
+        </p>
       </div>
 
       <style>{`
@@ -1355,6 +1339,7 @@ const Home = () => {
       {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />}
 
       <HomepageSnowfall darkMode={darkMode} />
+      <HomepageBellsOverlay />
 
       <HeroSection />
       {data.news.length > 0 && <TickerStrip items={data.news} />}
