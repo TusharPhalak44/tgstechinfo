@@ -270,6 +270,154 @@ class BenchmarkService {
             listId: targetListId
         };
     }
+
+    /**
+     * Find an existing contact inside a specific Benchmark list by email
+     */
+    static async findContactInList(listId, email) {
+        if (!listId || !email) return null;
+        const cleanEmail = email.trim().toLowerCase();
+        try {
+            const endpoint = `/Contact/${listId}/ContactDetails?Search=${encodeURIComponent(cleanEmail)}&PageSize=10`;
+            const result = await this.makeRequest(endpoint, 'GET');
+            const rows = result?.data?.Response?.Data;
+            if (Array.isArray(rows)) {
+                const exact = rows.find(c => String(c.Email || '').trim().toLowerCase() === cleanEmail);
+                if (exact && (exact.ID || exact.id)) {
+                    return { id: exact.ID || exact.id, contact: exact };
+                }
+            }
+            return null;
+        } catch (err) {
+            console.warn(`[BenchmarkService] findContactInList warning (${cleanEmail}):`, err.message);
+            return null;
+        }
+    }
+
+    /**
+     * Delete a contact from a specific Benchmark list (used before re-adding to re-trigger automations)
+     */
+    static async deleteContactFromList(listId, contactId) {
+        if (!listId || !contactId) return { success: false, error: 'listId and contactId required' };
+        try {
+            const endpoint = `/Contact/${listId}/ContactDetails/${contactId}`;
+            const result = await this.makeRequest(endpoint, 'DELETE');
+            const isStatusSuccess = String(result?.data?.Response?.Status) === '1' || result.statusCode === 200 || result.statusCode === 204;
+            if (result.success && isStatusSuccess) {
+                console.log(`[BenchmarkService] 🗑️ Removed contact #${contactId} from List #${listId} for fresh re-add.`);
+                return { success: true };
+            }
+            const errMsg = result?.data?.Response?.Errors?.[0]?.Message || result.error || 'Failed to delete contact';
+            console.warn(`[BenchmarkService] ⚠️ Delete contact #${contactId} warning:`, errMsg);
+            return { success: false, error: errMsg };
+        } catch (err) {
+            console.warn(`[BenchmarkService] deleteContactFromList error (#${contactId}):`, err.message);
+            return { success: false, error: err.message };
+        }
+    }
+
+    /**
+     * Sync an eBook / Whitepaper / Case Study lead to Benchmark "TGS Resource Downloads" list.
+     * Supports Delete + Re-Add on the trigger list so Benchmark re-fires the Automation email
+     * when the same email downloads a second/different PDF.
+     *
+     * Environment variables (all optional except API key & list ID):
+     * - BENCHMARK_LIST_ID_RESOURCES          (trigger list ID, e.g. "TGS Resource Downloads")
+     * - BENCHMARK_LIST_ID_RESOURCES_ARCHIVE  (optional master archive list, never deleted from)
+     * - BENCHMARK_FIELD_RESOURCE_TITLE       (default: Field18)
+     * - BENCHMARK_FIELD_PDF_URL              (default: Field19)
+     * - BENCHMARK_FIELD_RESOURCE_TYPE        (default: Field20)
+     */
+    static async syncResourceLead({
+        email,
+        name = '',
+        resourceType = 'Resource',
+        title = '',
+        downloadUrl = '',
+        company = '',
+        jobTitle = '',
+        phone = '',
+        forceReAdd = true
+    }) {
+        if (!this.isConfigured()) {
+            console.log('[BenchmarkService] Resource lead sync skipped: API key not configured.');
+            return { success: false, skipped: true, reason: 'not_configured' };
+        }
+
+        const triggerListId = (process.env.BENCHMARK_LIST_ID_RESOURCES || '').trim();
+        if (!triggerListId) {
+            console.warn('[BenchmarkService] Resource lead sync skipped: BENCHMARK_LIST_ID_RESOURCES not configured.');
+            return { success: false, skipped: true, reason: 'no_resource_list_id' };
+        }
+
+        if (!email || !email.includes('@')) {
+            return { success: false, skipped: true, reason: 'invalid_email' };
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+        let firstName = '';
+        let lastName = '';
+        if (name && typeof name === 'string') {
+            const parts = name.trim().split(/\s+/);
+            firstName = parts[0] || '';
+            lastName = parts.slice(1).join(' ') || '';
+        }
+
+        const titleField = (process.env.BENCHMARK_FIELD_RESOURCE_TITLE || 'Field18').trim();
+        const urlField = (process.env.BENCHMARK_FIELD_PDF_URL || 'Field21').trim();
+        const typeField = (process.env.BENCHMARK_FIELD_RESOURCE_TYPE || 'Field22').trim();
+
+        const customFields = {};
+        if (company) customFields.Field9 = String(company).trim();
+        if (jobTitle) customFields.Field10 = String(jobTitle).trim();
+        if (phone) customFields.Field6 = String(phone).trim();
+        customFields[titleField] = String(title || 'Requested Resource').trim();
+        customFields[urlField] = String(downloadUrl || '').trim();
+        customFields[typeField] = String(resourceType || 'Resource').trim();
+
+        // 1. Optional: keep permanent record in archive list (never deleted)
+        const archiveListId = (process.env.BENCHMARK_LIST_ID_RESOURCES_ARCHIVE || '').trim();
+        if (archiveListId && archiveListId !== triggerListId) {
+            this.addContactToList({
+                listId: archiveListId,
+                email: cleanEmail,
+                firstName,
+                lastName,
+                customFields
+            }).catch(err => console.warn('[BenchmarkService] Archive list sync warning:', err.message));
+        }
+
+        // 2. Delete + Re-Add on trigger list so repeat downloads re-fire Benchmark Automation
+        let reAdded = false;
+        if (forceReAdd) {
+            const existing = await this.findContactInList(triggerListId, cleanEmail);
+            if (existing && existing.id) {
+                const delRes = await this.deleteContactFromList(triggerListId, existing.id);
+                if (delRes.success) {
+                    reAdded = true;
+                    // Brief pause so Benchmark registers removal before re-adding
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                }
+            }
+        }
+
+        // 3. Add contact with fresh dynamic PDF title/URL/type fields
+        const addRes = await this.addContactToList({
+            listId: triggerListId,
+            email: cleanEmail,
+            firstName,
+            lastName,
+            customFields
+        });
+
+        return {
+            ...addRes,
+            listId: triggerListId,
+            reAdded,
+            resourceType,
+            mappedFields: { titleField, urlField, typeField }
+        };
+    }
 }
 
 module.exports = BenchmarkService;

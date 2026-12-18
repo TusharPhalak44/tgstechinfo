@@ -1034,21 +1034,65 @@ exports.submitLandingPage = async (req, res) => {
         }
 
         const contentTitle = content?.title || (isEbook ? 'Your eBook' : 'the requested article');
+        const isWhitepaper = typeSlug.includes('whitepaper') || typeName.includes('whitepaper');
+        const isCaseStudy = typeSlug.includes('case-study') || typeSlug.includes('case_study') || typeName.includes('case study');
+        const resourceTypeLabel = isEbook ? 'eBook' : (isWhitepaper ? 'Whitepaper' : (isCaseStudy ? 'Case Study' : (content?.content_type_name || 'Resource')));
         const emailSubject = isEbook
-            ? `Your eBook Download: ${contentTitle} — TGS Tech Info`
-            : `Access Granted: ${contentTitle} — TGS Tech Info`;
+            ? `Your eBook Download: ${contentTitle} - TGS Tech Info`
+            : `Access Granted: ${contentTitle} - TGS Tech Info`;
 
         if (emailValue) {
-            try {
-                const emailHtml = accessGrantEmailTemplate(fullName, contentTitle, downloadUrl, isEbook);
-                const emailResult = await sendEmail(emailValue, emailSubject, emailHtml, { isTransactional: true });
-                if (!emailResult?.success) {
-                    console.error('[submitLandingPage] Email delivery failed:', emailResult?.error || emailResult?.reason);
-                } else {
-                    console.log(`[submitLandingPage] Email successfully sent to ${emailValue}`);
+            let benchmarkHandledEmail = false;
+            const isBenchmarkResourceEmailActive = String(process.env.BENCHMARK_RESOURCE_EMAIL_ACTIVE || '').toLowerCase() === 'true';
+
+            // Sync lead to Benchmark "TGS Resource Downloads" list (Delete + Re-Add supported for repeat downloads)
+            if (isEbook || isWhitepaper || isCaseStudy || Boolean(downloadUrl)) {
+                try {
+                    const BenchmarkService = require('../services/benchmarkService');
+                    if (BenchmarkService.isConfigured() && process.env.BENCHMARK_LIST_ID_RESOURCES) {
+                        const companyVal = normalizedExtraData.company || normalizedExtraData.company_name || extraData.company || extraData.company_name || '';
+                        const jobTitleVal = normalizedExtraData.job_title || extraData.job_title || '';
+                        const phoneVal = normalizedExtraData.phone || normalizedExtraData.contact || extraData.phone || extraData.contact || '';
+                        const fallbackPageUrl = content?.slug ? `${resolveSiteUrl(getFrontendUrl())}/${content.slug}` : resolveSiteUrl(getFrontendUrl());
+                        const bmRes = await BenchmarkService.syncResourceLead({
+                            email: emailValue,
+                            name: fullName === 'there' ? '' : fullName,
+                            resourceType: resourceTypeLabel,
+                            title: contentTitle,
+                            downloadUrl: downloadUrl || fallbackPageUrl,
+                            company: companyVal,
+                            jobTitle: jobTitleVal,
+                            phone: phoneVal,
+                            forceReAdd: true
+                        });
+                        if (bmRes && bmRes.success) {
+                            console.log(`[submitLandingPage] ✅ Synced ${resourceTypeLabel} lead ${emailValue} to Benchmark List #${bmRes.listId} (reAdded: ${bmRes.reAdded})`);
+                            if (isBenchmarkResourceEmailActive) {
+                                benchmarkHandledEmail = true;
+                            }
+                        } else if (bmRes && !bmRes.skipped) {
+                            console.warn(`[submitLandingPage] Benchmark sync failed for ${emailValue}, falling back to SMTP:`, bmRes.error);
+                        }
+                    }
+                } catch (bmErr) {
+                    console.warn('[submitLandingPage] Benchmark resource sync warning (falling back to SMTP):', bmErr.message);
                 }
-            } catch (emailError) {
-                console.error('[submitLandingPage] Email send exception:', emailError.message);
+            }
+
+            if (benchmarkHandledEmail) {
+                console.log(`[submitLandingPage] Benchmark Automation active for ${emailValue}. Hostinger SMTP email skipped.`);
+            } else {
+                try {
+                    const emailHtml = accessGrantEmailTemplate(fullName, contentTitle, downloadUrl, isEbook);
+                    const emailResult = await sendEmail(emailValue, emailSubject, emailHtml, { isTransactional: true });
+                    if (!emailResult?.success) {
+                        console.error('[submitLandingPage] Email delivery failed:', emailResult?.error || emailResult?.reason);
+                    } else {
+                        console.log(`[submitLandingPage] Email successfully sent to ${emailValue}`);
+                    }
+                } catch (emailError) {
+                    console.error('[submitLandingPage] Email send exception:', emailError.message);
+                }
             }
         }
 
@@ -2209,29 +2253,61 @@ exports.submitCaseStudyGate = async (req, res) => {
             year: new Date().getFullYear()
         };
 
-        // Send email using database template or fallback
+        // Sync Case Study lead to Benchmark "TGS Resource Downloads" list (Delete + Re-Add for repeat downloads)
+        let benchmarkHandledCaseStudy = false;
+        const isBenchmarkResourceEmailActive = String(process.env.BENCHMARK_RESOURCE_EMAIL_ACTIVE || '').toLowerCase() === 'true';
         try {
-            // First try to use the database template for case_study_download
-            const templateResult = await sendTemplatedEmail('case_study_download', email.trim().toLowerCase(), templateVariables, { isTransactional: true });
-
-            // If database template is not found or skipped, fall back to custom template or default
-            if (templateResult?.skipped) {
-                console.log('Database template not found, using fallback template');
-                const emailHtml = renderCaseStudyEmail(caseStudy.email_template, templateVariables);
-                // Use custom subject if provided, otherwise use fallback
-                const emailSubject = caseStudy.email_subject
-                    ? renderCaseStudyEmail(caseStudy.email_subject, templateVariables)
-                    : `Your Case Study: ${caseStudy.title}`;
-                const fallbackResult = await sendEmail(
-                    email.trim().toLowerCase(),
-                    emailSubject,
-                    emailHtml,
-                    { isTransactional: true }
-                );
-                if (fallbackResult?.skipped) console.warn('Case study email skipped:', fallbackResult.reason);
+            const BenchmarkService = require('../services/benchmarkService');
+            if (BenchmarkService.isConfigured() && process.env.BENCHMARK_LIST_ID_RESOURCES) {
+                const bmRes = await BenchmarkService.syncResourceLead({
+                    email: email.trim().toLowerCase(),
+                    name,
+                    resourceType: 'Case Study',
+                    title: caseStudy.title,
+                    downloadUrl,
+                    phone: fullContact,
+                    forceReAdd: true
+                });
+                if (bmRes && bmRes.success) {
+                    console.log(`[submitCaseStudyGate] ✅ Synced Case Study lead ${email} to Benchmark List #${bmRes.listId} (reAdded: ${bmRes.reAdded})`);
+                    if (isBenchmarkResourceEmailActive) {
+                        benchmarkHandledCaseStudy = true;
+                    }
+                } else if (bmRes && !bmRes.skipped) {
+                    console.warn(`[submitCaseStudyGate] Benchmark sync failed for ${email}, falling back to SMTP:`, bmRes.error);
+                }
             }
-        } catch (emailErr) {
-            console.warn('Case study email failed (non-fatal):', emailErr.message);
+        } catch (bmErr) {
+            console.warn('[submitCaseStudyGate] Benchmark resource sync warning (falling back to SMTP):', bmErr.message);
+        }
+
+        // Send email using database template or fallback (skipped only if Benchmark Automation is active & sync succeeded)
+        if (benchmarkHandledCaseStudy) {
+            console.log(`[submitCaseStudyGate] Benchmark Automation active for ${email}. Hostinger SMTP email skipped.`);
+        } else {
+            try {
+                // First try to use the database template for case_study_download
+                const templateResult = await sendTemplatedEmail('case_study_download', email.trim().toLowerCase(), templateVariables, { isTransactional: true });
+
+                // If database template is not found or skipped, fall back to custom template or default
+                if (templateResult?.skipped) {
+                    console.log('Database template not found, using fallback template');
+                    const emailHtml = renderCaseStudyEmail(caseStudy.email_template, templateVariables);
+                    // Use custom subject if provided, otherwise use fallback
+                    const emailSubject = caseStudy.email_subject
+                        ? renderCaseStudyEmail(caseStudy.email_subject, templateVariables)
+                        : `Your Case Study: ${caseStudy.title}`;
+                    const fallbackResult = await sendEmail(
+                        email.trim().toLowerCase(),
+                        emailSubject,
+                        emailHtml,
+                        { isTransactional: true }
+                    );
+                    if (fallbackResult?.skipped) console.warn('Case study email skipped:', fallbackResult.reason);
+                }
+            } catch (emailErr) {
+                console.warn('Case study email failed (non-fatal):', emailErr.message);
+            }
         }
 
         res.json({
