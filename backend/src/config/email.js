@@ -346,7 +346,8 @@ const buildLogoHtml = (customUrl = null) => {
     return emailLogoBlock({
         siteUrl,
         logoUrl,
-        width: 160,
+        width: 200,
+        height: 47,
         marginBottom: 14,
         paddedCard: true
     });
@@ -514,16 +515,14 @@ const sendEmail = async (to, subject, html, options = {}) => {
             .replace(/\{\{website_logo\}\}/gi, logoUrl)
             .replace(/\{\{logo\}\}/gi, logoUrl);
 
-        // Normalize any old broken/localhost logo paths to verified public HTTPS logo.jpg
+        // Normalize any old broken/localhost logo paths to verified public HTTPS logo.png
         finalHtml = finalHtml.replace(/cid:tgs_company_logo/gi, logoUrl);
         finalHtml = finalHtml.replace(/https?:\/\/[^\s"']+\/uploads\/branding\/logo\.png/gi, logoUrl);
         finalHtml = finalHtml.replace(/\/uploads\/branding\/logo\.png/gi, logoUrl);
         finalHtml = finalHtml.replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/logo\.(?:jpg|jpeg|png)/gi, logoUrl);
-        finalHtml = finalHtml.replace(/https?:\/\/[^\s"']+\/logo\.png/gi, logoUrl);
-        finalHtml = finalHtml.replace(/\/logo\.png/gi, logoUrl);
 
         // Check if finalHtml already includes the logo (prevents duplicate logos)
-        const usesLogoUrl = finalHtml.includes(logoUrl) || /\/logo\.jpg/i.test(finalHtml) || /data-email-v2=/i.test(finalHtml);
+        const usesLogoUrl = finalHtml.includes(logoUrl) || /\/logo\.(jpg|jpeg|png)/i.test(finalHtml) || /data-email-v2=/i.test(finalHtml);
 
         // If template didn't have a logo tag, inject the logo at the top
         if (!usesLogoUrl) {
@@ -1028,13 +1027,11 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
             .replace(/\{\{website_logo\}\}/gi, logoUrl)
             .replace(/\{\{logo\}\}/gi, logoUrl);
 
-        // Also normalize any old or localhost paths to verified public HTTPS logo.jpg
+        // Also normalize any old or localhost paths to verified public HTTPS logo.png
         renderedHtml = renderedHtml.replace(/cid:tgs_company_logo/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/https?:\/\/[^\s"']+\/uploads\/branding\/logo\.png/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/\/uploads\/branding\/logo\.png/gi, logoUrl);
         renderedHtml = renderedHtml.replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/logo\.(?:jpg|jpeg|png)/gi, logoUrl);
-        renderedHtml = renderedHtml.replace(/https?:\/\/[^\s"']+\/logo\.png/gi, logoUrl);
-        renderedHtml = renderedHtml.replace(/\/logo\.png/gi, logoUrl);
 
         // Clean legacy placeholder contacts from database templates
         renderedHtml = renderedHtml
@@ -1048,7 +1045,7 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
         );
 
         const hasLogoPlaceholder = /\{\{(website_logo_html|website_logo_img|website_logo|logo)\}\}/i.test(template.html_body);
-        const alreadyHasLogo = /\/logo\.jpg/i.test(renderedHtml) || /data-email-v2=/i.test(renderedHtml);
+        const alreadyHasLogo = /\/logo\.(jpg|jpeg|png)/i.test(renderedHtml) || /data-email-v2=/i.test(renderedHtml);
         if (!hasLogoPlaceholder && !alreadyHasLogo && template.include_logo !== 0) {
             if (renderedHtml.includes('class="header"') || renderedHtml.includes("class='header'")) {
                 renderedHtml = renderedHtml.replace(/(<div[^>]*class=["']header["'][^>]*>)/i, `$1\n${logoHtml}`);

@@ -1020,16 +1020,18 @@ exports.submitLandingPage = async (req, res) => {
         const typeName = (content?.content_type_name || '').toLowerCase();
         const isEbook = typeSlug.includes('ebook') || typeName.includes('ebook') || content?.content_type_id === 7;
 
-        // Build direct download URL if pdf_file exists
+        // Build direct download URL if pdf_file exists (ALWAYS use public HTTPS domain, never localhost)
         let downloadUrl = null;
         if (content?.pdf_file) {
             const rawPdf = String(content.pdf_file).trim();
             if (rawPdf.startsWith('http://') || rawPdf.startsWith('https://')) {
-                downloadUrl = rawPdf;
+                downloadUrl = rawPdf.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i, resolveSiteUrl(process.env.SITE_URL));
             } else {
-                const baseUrl = (process.env.BACKEND_URL || process.env.API_URL || 'https://tgstechinfo.com').replace(/\/+$/, '');
-                const cleanPdf = rawPdf.startsWith('/') ? rawPdf : `/uploads/${rawPdf}`;
-                downloadUrl = `${baseUrl}${cleanPdf}`;
+                const publicBaseUrl = resolveSiteUrl(process.env.SITE_URL || process.env.BACKEND_URL || process.env.API_URL);
+                const cleanPdf = rawPdf.startsWith('/uploads/')
+                    ? rawPdf
+                    : (rawPdf.startsWith('/') ? `/uploads${rawPdf}` : `/uploads/${rawPdf}`);
+                downloadUrl = `${publicBaseUrl}${cleanPdf}`;
             }
         }
 
@@ -2222,13 +2224,13 @@ exports.submitCaseStudyGate = async (req, res) => {
             ]
         );
 
-        // Build direct download URL if pdf_file exists
-        const frontendUrl = getFrontendUrl();
+        // Build direct download URL if pdf_file exists (ALWAYS use public HTTPS domain, never localhost)
+        const frontendUrl = resolveSiteUrl(process.env.SITE_URL || getFrontendUrl());
         let downloadUrl = null;
         if (caseStudy.pdf_file && String(caseStudy.pdf_file).trim()) {
             const rawPdf = String(caseStudy.pdf_file).trim();
             if (rawPdf.startsWith('http://') || rawPdf.startsWith('https://')) {
-                downloadUrl = rawPdf;
+                downloadUrl = rawPdf.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i, frontendUrl);
             } else {
                 const cleanPdf = rawPdf.startsWith('/uploads/')
                     ? rawPdf

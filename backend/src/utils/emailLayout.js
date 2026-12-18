@@ -78,28 +78,29 @@ function resolveEmailLogoUrl(customSiteUrl = null) {
         if (/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(cleaned)) {
             return cleaned;
         }
-        return `${cleaned}/logo.jpg`;
+        return `${cleaned}/logo.png`;
     }
 
     const envSite = (process.env.SITE_URL || process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/+$/, '');
     if (envSite && !isLocalUrl(envSite) && /^https?:\/\//i.test(envSite)) {
-        return `${envSite}/logo.jpg`;
+        return `${envSite}/logo.png`;
     }
 
-    return `${PRODUCTION_SITE_URL}/logo.jpg`;
+    return `${PRODUCTION_SITE_URL}/logo.png`;
 }
 
 /**
  * Resolves the clickable site link URL safely (handles object passed by mistake).
+ * Never returns localhost/127.0.0.1 for outgoing email links.
  */
 function resolveSiteUrl(customSiteUrl = null) {
     if (customSiteUrl && typeof customSiteUrl === 'object') {
         const val = customSiteUrl.value || customSiteUrl.url || '';
-        if (typeof val === 'string' && /^https?:\/\//i.test(val)) {
+        if (typeof val === 'string' && /^https?:\/\//i.test(val) && !isLocalUrl(val)) {
             return val.replace(/\/logo\.(jpg|jpeg|png|gif|webp).*$/i, '').replace(/\/uploads\/.*$/i, '').replace(/\/+$/, '') || PRODUCTION_SITE_URL;
         }
     }
-    if (typeof customSiteUrl === 'string' && /^https?:\/\//i.test(customSiteUrl.trim())) {
+    if (typeof customSiteUrl === 'string' && /^https?:\/\//i.test(customSiteUrl.trim()) && !isLocalUrl(customSiteUrl.trim())) {
         return customSiteUrl.trim().replace(/\/+$/, '');
     }
     const envSite = (process.env.SITE_URL || process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/+$/, '');
@@ -110,19 +111,21 @@ function resolveSiteUrl(customSiteUrl = null) {
 }
 
 /**
- * Clean centered brand logo block inside a white pill/bar so the white-background
- * logo.jpg ALWAYS renders crisply on both light and dark headers and in Dark Mode.
+ * Clean centered brand logo block inside a white pill/bar using the fast,
+ * crisp 400x94 horizontal logo.png (14.6 KB) with explicit width & height
+ * so Hostinger Webmail (Roundcube), Gmail, Outlook, and Dark Mode all render it perfectly.
  */
-function emailLogoBlock({ siteUrl = null, logoUrl = null, width = 160, marginBottom = 0, paddedCard = true } = {}) {
+function emailLogoBlock({ siteUrl = null, logoUrl = null, width = 200, height = 47, marginBottom = 0, paddedCard = true } = {}) {
     const safeSite = esc(resolveSiteUrl(siteUrl));
     const safeLogo = esc(logoUrl || resolveEmailLogoUrl(siteUrl));
+    const computedHeight = /\/logo\.jpg/i.test(safeLogo) ? Math.round((width * 1540) / 2500) : height;
 
     if (paddedCard) {
         return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto ${marginBottom}px auto;border-collapse:collapse;">
   <tr>
-    <td align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:8px;padding:8px 16px;">
+    <td align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:8px;padding:10px 18px;">
       <a href="${safeSite}" target="_blank" style="text-decoration:none;border:0;outline:none;display:inline-block;">
-        <img src="${safeLogo}" alt="TGS Tech Info" title="TGS Tech Info" width="${width}" border="0" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto;font-family:${BRAND.fontStack};font-size:16px;font-weight:bold;color:${BRAND.navy};" />
+        <img src="${safeLogo}" alt="TGS Tech Info" title="TGS Tech Info" width="${width}" height="${computedHeight}" border="0" style="display:block;width:${width}px;height:${computedHeight}px;border:0;outline:none;text-decoration:none;margin:0 auto;font-family:${BRAND.fontStack};font-size:16px;font-weight:bold;color:${BRAND.navy};" />
       </a>
     </td>
   </tr>
@@ -133,7 +136,7 @@ function emailLogoBlock({ siteUrl = null, logoUrl = null, width = 160, marginBot
   <tr>
     <td align="center">
       <a href="${safeSite}" target="_blank" style="text-decoration:none;border:0;outline:none;display:inline-block;">
-        <img src="${safeLogo}" alt="TGS Tech Info" title="TGS Tech Info" width="${width}" border="0" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto;font-family:${BRAND.fontStack};font-size:16px;font-weight:bold;color:${BRAND.navy};" />
+        <img src="${safeLogo}" alt="TGS Tech Info" title="TGS Tech Info" width="${width}" height="${computedHeight}" border="0" style="display:block;width:${width}px;height:${computedHeight}px;border:0;outline:none;text-decoration:none;margin:0 auto;font-family:${BRAND.fontStack};font-size:16px;font-weight:bold;color:${BRAND.navy};" />
       </a>
     </td>
   </tr>
@@ -141,8 +144,10 @@ function emailLogoBlock({ siteUrl = null, logoUrl = null, width = 160, marginBot
 }
 
 /**
- * Bulletproof CTA Button (renders identically in Outlook Desktop, Outlook Web, Gmail, Apple Mail, Yahoo)
- * Note: VML fallback handles rounded rectangle rendering in Outlook Desktop Word Engine.
+ * Bulletproof CTA Button (renders identically in Outlook Desktop, Outlook Web,
+ * Hostinger Webmail / Roundcube, Gmail, Apple Mail, Yahoo).
+ * Padding lives on the <td> so clients stripping <a> padding still keep a spacious button,
+ * and <font color> + <span style="color:... !important"> prevents dark link overrides.
  */
 function emailButton({
     href,
@@ -150,10 +155,10 @@ function emailButton({
     bgColor = BRAND.orange,
     textColor = BRAND.white,
     borderColor = null,
-    width = 240,
+    width = 250,
     fontSize = 15,
     paddingY = 14,
-    paddingX = 28,
+    paddingX = 30,
     marginTop = 20,
     marginBottom = 20,
     isTemplatePlaceholder = false
@@ -175,8 +180,8 @@ function emailButton({
       <!--[if !mso]><!-->
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:0 auto;">
         <tr>
-          <td align="center" bgcolor="${bgColor}" style="background-color:${bgColor};border:1px solid ${finalBorder};border-radius:8px;mso-padding-alt:0;">
-            <a href="${safeHref}" target="_blank" style="display:inline-block;padding:${paddingY}px ${paddingX}px;font-family:${BRAND.fontStack};font-size:${fontSize}px;font-weight:bold;line-height:1.25;color:${textColor};text-decoration:none;border-radius:8px;background-color:${bgColor};mso-hide:all;">${safeText}</a>
+          <td align="center" valign="middle" bgcolor="${bgColor}" style="background-color:${bgColor};border:1px solid ${finalBorder};border-radius:8px;padding:${paddingY}px ${paddingX}px;mso-hide:all;">
+            <a href="${safeHref}" target="_blank" style="display:inline-block;font-family:${BRAND.fontStack};font-size:${fontSize}px;font-weight:bold;line-height:20px;color:${textColor} !important;text-decoration:none !important;background-color:${bgColor};white-space:nowrap;"><span style="color:${textColor} !important;text-decoration:none !important;"><font color="${textColor}">${safeText}</font></span></a>
           </td>
         </tr>
       </table>
@@ -334,7 +339,7 @@ function buildEmailShell({
     siteUrl = null,
     logoUrl = null,
     showLogo = true,
-    logoWidth = 160,
+    logoWidth = 200,
     outerBgColor = BRAND.slate100,
     cardBorderColor = BRAND.slate200,
     isTemplatePlaceholder = false,
