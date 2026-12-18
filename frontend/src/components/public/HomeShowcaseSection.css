@@ -1,0 +1,1128 @@
+/* Scoped styles for HomeShowcaseSection (Clean Clipped Bottom Curve, Zero External Shadow, Compact Layout) */
+
+.tgs-showcase-wrapper {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: linear-gradient(180deg, #DCEBFF 0%, #E3EEFF 75%, #DCEBFF 100%);
+  margin-bottom: 0;
+}
+
+.tgs-showcase-wrapper.is-dark {
+  background: #0f172a;
+}
+
+/* ── 1. Clipped Straight-Top, Curved-Bottom Latest Posts Stage ──────────────── */
+.tgs-showcase-navy {
+  position: relative;
+  padding: 20px 0 36px;
+  color: #ffffff;
+  overflow: hidden;
+  z-index: 2;
+  /* Clip entire section (bg, light fields, trails, cards & card shadows) to exact bottom curve */
+  -webkit-clip-path: url(#tgsSectionClip);
+  clip-path: url(#tgsSectionClip);
+}
+
+.tgs-circular-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-showcase-container {
+  position: relative;
+  z-index: 3;
+  max-width: var(--tgs-section-max, 1400px);
+  margin: 0 auto;
+  padding: 0 var(--tgs-section-px, clamp(20px, 3vw, 44px));
+}
+
+.tgs-latest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.tgs-latest-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tgs-latest-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(247, 148, 29, 0.14);
+  border: 1px solid rgba(247, 148, 29, 0.55);
+  color: #F7941D;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.tgs-latest-title-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.22);
+  display: inline-block;
+}
+
+.tgs-latest-heading {
+  margin: 0;
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 800;
+  color: #ffffff !important;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tgs-latest-eyebrow-pill {
+  font-size: 12px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #38BDF8;
+}
+
+.tgs-latest-viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92) !important;
+  text-decoration: none;
+  padding: 7px 18px;
+  border-radius: 9999px;
+  background: rgba(12, 32, 76, 0.72);
+  border: 1px solid rgba(148, 197, 255, 0.26);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.tgs-latest-viewall:hover {
+  background: #F7941D;
+  border-color: #F7941D;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+/* ── GSAP Progressive Travelling Stage & Flowing Blue Light Trails ────────── */
+.tgs-journey-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1360px;
+  height: 248px;
+  margin: 0 auto;
+  overflow: hidden;
+  perspective: 1400px;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2.5%, #000 97.5%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 2.5%, #000 97.5%, transparent 100%);
+}
+
+.tgs-light-trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tgs-trail-stream {
+  stroke-dasharray: 220 260;
+  animation: tgsTrailFlow 7s linear infinite;
+}
+
+.tgs-trail-stream--delayed {
+  stroke-dasharray: 160 320;
+  animation: tgsTrailFlow 9s linear infinite;
+  animation-delay: -3.2s;
+}
+
+.tgs-trail-stream--fast {
+  stroke-dasharray: 120 280;
+  animation: tgsTrailFlow 5.8s linear infinite;
+  animation-delay: -1.4s;
+}
+
+@keyframes tgsTrailFlow {
+  0% {
+    stroke-dashoffset: 480;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tgs-journey-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 344px;
+  height: 214px;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+/* Editorial Image-First Card with Layered Translucent Cyan/Blue Border */
+.tgs-editorial-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+  color: #ffffff;
+  background: #06183b;
+  border: 1px solid rgba(147, 197, 253, 0.36);
+  box-shadow:
+    0 10px 24px -8px rgba(3, 14, 42, 0.62),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 0 18px -6px rgba(56, 189, 248, 0.22);
+  transform: scale(1);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+}
+
+.tgs-journey-slot.is-featured .tgs-editorial-card {
+  border-color: rgba(224, 242, 254, 0.85);
+  box-shadow:
+    0 12px 28px -8px rgba(3, 14, 42, 0.68),
+    0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+    0 0 26px -4px rgba(56, 189, 248, 0.34);
+}
+
+.tgs-journey-slot:hover {
+  z-index: 140 !important;
+}
+
+.tgs-editorial-card:hover,
+.tgs-editorial-card:focus-visible {
+  transform: scale(1.045);
+  border-color: rgba(224, 242, 254, 0.95);
+  box-shadow:
+    0 14px 32px -8px rgba(3, 14, 42, 0.72),
+    0 0 28px -4px rgba(56, 189, 248, 0.42);
+  outline: none;
+}
+
+.tgs-editorial-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tgs-editorial-card:hover .tgs-editorial-bg-img {
+  transform: scale(1.04);
+}
+
+.tgs-editorial-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(4, 15, 38, 0.34) 0%,
+    rgba(4, 15, 38, 0.1) 28%,
+    rgba(3, 12, 32, 0.72) 60%,
+    rgba(2, 9, 24, 0.95) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tgs-editorial-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 13px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tgs-editorial-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tgs-editorial-cat {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: rgba(8, 25, 64, 0.88);
+  border: 1px solid rgba(148, 197, 255, 0.42);
+  padding: 3px 10px;
+  border-radius: 9999px;
+  line-height: 1.2;
+}
+
+.tgs-editorial-bottom-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tgs-editorial-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.28;
+  color: #ffffff !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tgs-editorial-excerpt {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(226, 232, 240, 0.9);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tgs-editorial-readtime {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.92);
+}
+
+/* ── 2. Light Lower Canvas + Sharp-Pointed Asymmetrical CTA ─────────────────── */
+.tgs-showcase-white {
+  position: relative;
+  background: transparent;
+  padding: 0;
+  z-index: 4;
+}
+
+.tgs-cta-anchor-row {
+  position: relative;
+  width: 100%;
+  max-width: 1500px;
+  margin: -74px auto 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 8;
+}
+
+.tgs-cta-panel-wrap {
+  position: relative;
+  width: 91%;
+  max-width: 1500px;
+  filter: drop-shadow(0 12px 24px rgba(10, 26, 64, 0.14));
+}
+
+.tgs-cta-panel {
+  position: relative;
+  padding: 42px clamp(72px, 7.5vw, 120px) 40px clamp(210px, 18vw, 276px);
+  color: #ffffff;
+  overflow: visible;
+}
+
+.tgs-cta-panel-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-cta-panel-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(24px, 3vw, 48px);
+}
+
+.tgs-cta-copy {
+  text-align: left;
+}
+
+.tgs-cta-eyebrow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #38BDF8;
+  margin-bottom: 6px;
+}
+
+.tgs-cta-eyebrow > span:first-child {
+  flex-shrink: 0;
+}
+
+.tgs-cta-eyebrow-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45) 0%, rgba(247, 148, 29, 0.3) 50%, rgba(255, 255, 255, 0.06) 100%);
+  display: inline-block;
+}
+
+.tgs-cta-heading {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff !important;
+}
+
+.tgs-cta-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(226, 232, 240, 0.88);
+  max-width: 390px;
+}
+
+.tgs-cta-form-slot {
+  width: 100%;
+}
+
+.tgs-cta-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: #ffffff;
+  padding: 5px 5px 5px 14px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(4, 14, 38, 0.18);
+}
+
+.tgs-cta-input-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #64748B;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.tgs-cta-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 8px;
+  border: none;
+  font-size: 13.5px;
+  outline: none;
+  background: transparent;
+  color: #0F172A;
+}
+
+.tgs-cta-input::placeholder {
+  color: #64748B;
+}
+
+.tgs-cta-btn {
+  padding: 11px 22px;
+  border-radius: 9px;
+  border: none;
+  background: #F7941D;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(247, 148, 29, 0.3);
+  transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.tgs-cta-btn:hover:not(:disabled) {
+  background: #e6830d;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(247, 148, 29, 0.42);
+}
+
+.tgs-cta-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ── 3. Browse by Category — Transparent Grid on Continuous Light Canvas ───── */
+.tgs-cat-section {
+  position: relative;
+  width: 100%;
+  margin-top: 0;
+  padding: 28px 0 64px;
+  z-index: 5;
+  overflow: visible;
+  background: transparent;
+}
+
+.tgs-cat-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-showcase-wrapper.is-dark .tgs-cat-wave-svg {
+  opacity: 0.08;
+}
+
+.tgs-showcase-wrapper.is-dark .tgs-cat-section {
+  background: transparent;
+}
+
+.tgs-cat-light-backdrop {
+  position: absolute;
+  top: -84px;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 84px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-showcase-wrapper.is-dark .tgs-cat-light-backdrop {
+  opacity: 0.08;
+}
+
+.tgs-cat-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: var(--tgs-section-max, 1400px);
+  margin: 0 auto;
+  padding: 0 var(--tgs-section-px, clamp(20px, 3vw, 44px));
+}
+
+/* ── Centered Editorial Header ─────────────────────────────────────────────── */
+.tgs-cat3d-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.tgs-cat3d-top-bar {
+  width: 44px;
+  height: 3.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #F7941D 0%, #FB923C 100%);
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.tgs-cat3d-heading {
+  margin: 0;
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 900;
+  color: #0B1F4D !important;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.tgs-showcase-wrapper.is-dark .tgs-cat3d-heading {
+  color: #F1F5F9 !important;
+}
+
+.tgs-cat3d-heading-accent {
+  color: #F7941D;
+}
+
+.tgs-cat3d-subtitle {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #475569;
+  max-width: 580px;
+}
+
+.tgs-showcase-wrapper.is-dark .tgs-cat3d-subtitle {
+  color: #CBD5E1;
+}
+
+/* ── 3D Semicircular Curved Stage ──────────────────────────────────────────── */
+.tgs-cat3d-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 12px 0 112px;
+  perspective: 1400px;
+}
+
+.tgs-cat3d-floor-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(94%, 1080px);
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(247, 148, 29, 0.24) 0%,
+    rgba(56, 189, 248, 0.22) 38%,
+    rgba(191, 219, 254, 0.14) 68%,
+    transparent 82%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-cat3d-rings-svg {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  width: min(98%, 1160px);
+  height: 240px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tgs-cat3d-arc {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(10px, 1.3vw, 18px);
+  transform-style: preserve-3d;
+}
+
+.tgs-cat3d-card {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 186px;
+  min-width: 0;
+  height: 214px;
+  padding: 20px 14px 22px;
+  border-radius: 18px;
+  text-decoration: none;
+  color: #FFFFFF !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  overflow: visible;
+  background: linear-gradient(155deg, rgba(22, 62, 132, 0.94) 0%, rgba(10, 32, 78, 0.96) 56%, rgba(5, 19, 50, 0.98) 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.62);
+  box-shadow:
+    0 20px 36px -14px rgba(4, 15, 42, 0.56),
+    0 0 22px -6px rgba(56, 189, 248, 0.35),
+    inset 0 1px 0 rgba(224, 242, 254, 0.45);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s ease,
+    border-color 0.3s ease;
+}
+
+.tgs-cat3d-card.is-featured {
+  max-width: 210px;
+  height: 238px;
+  background: linear-gradient(150deg, rgba(26, 70, 148, 0.96) 0%, rgba(11, 35, 86, 0.97) 58%, rgba(5, 18, 48, 0.99) 100%);
+  border: 2px solid rgba(251, 191, 36, 0.85);
+  box-shadow:
+    -6px 22px 44px -10px rgba(247, 148, 29, 0.42),
+    0 22px 40px -12px rgba(4, 15, 42, 0.65),
+    inset 2px 1px 0 rgba(254, 240, 138, 0.72),
+    inset -1px 0 0 rgba(125, 211, 252, 0.45);
+}
+
+/* 3D Concave Semicircular Arc Positioning */
+.tgs-cat3d-slot-0 {
+  transform: perspective(1100px) rotateY(22deg) translateY(22px) scale(1.04);
+  z-index: 6;
+}
+.tgs-cat3d-slot-1 {
+  transform: perspective(1100px) rotateY(14deg) translateY(6px);
+  z-index: 5;
+}
+.tgs-cat3d-slot-2 {
+  transform: perspective(1100px) rotateY(5deg) translateY(0px);
+  z-index: 4;
+}
+.tgs-cat3d-slot-3 {
+  transform: perspective(1100px) rotateY(-5deg) translateY(0px);
+  z-index: 4;
+}
+.tgs-cat3d-slot-4 {
+  transform: perspective(1100px) rotateY(-14deg) translateY(6px);
+  z-index: 5;
+}
+.tgs-cat3d-slot-5 {
+  transform: perspective(1100px) rotateY(-22deg) translateY(22px);
+  z-index: 6;
+}
+
+.tgs-cat3d-card:hover,
+.tgs-cat3d-card:focus-visible {
+  transform: perspective(1100px) rotateY(0deg) translateY(-10px) scale(1.06);
+  border-color: #F7941D;
+  box-shadow:
+    0 26px 48px -12px rgba(6, 20, 56, 0.68),
+    0 0 28px -4px rgba(247, 148, 29, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  z-index: 20;
+  outline: none;
+}
+
+.tgs-cat3d-card-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(rgba(125, 211, 252, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.tgs-cat3d-card-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 24%, rgba(56, 189, 248, 0.24) 0%, transparent 62%);
+  pointer-events: none;
+}
+
+.tgs-cat3d-icon-wrap {
+  position: relative;
+  z-index: 2;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.72));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.tgs-cat3d-card.is-featured .tgs-cat3d-icon-wrap {
+  width: 78px;
+  height: 78px;
+}
+
+.tgs-cat3d-card:hover .tgs-cat3d-icon-wrap {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.95));
+}
+
+.tgs-cat3d-svg-icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tgs-cat3d-name {
+  position: relative;
+  z-index: 2;
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.24;
+  color: #FFFFFF !important;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 8px rgba(2, 8, 23, 0.65);
+}
+
+.tgs-cat3d-card.is-featured .tgs-cat3d-name {
+  font-size: 17px;
+}
+
+.tgs-cat3d-dash {
+  position: relative;
+  z-index: 2;
+  width: 24px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #F7941D 0%, #FBBF24 100%);
+  box-shadow: 0 0 8px rgba(247, 148, 29, 0.65);
+}
+
+.tgs-cat3d-orbit-node {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #E0F2FE;
+  border: 2px solid #38BDF8;
+  box-shadow: 0 0 12px 3px rgba(56, 189, 248, 0.85);
+  pointer-events: none;
+}
+
+/* Central 3D Processor Chip */
+.tgs-cat3d-chip-anchor {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 268px;
+  height: 138px;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tgs-cat3d-chip-halo {
+  position: absolute;
+  inset: 14px 10px 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(247, 148, 29, 0.42) 0%, rgba(56, 189, 248, 0.14) 55%, transparent 76%);
+  filter: blur(12px);
+}
+
+.tgs-cat3d-chip-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  opacity: 0.78;
+  -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 50%, #000 45%, transparent 86%);
+  mask-image: radial-gradient(ellipse 58% 54% at 50% 50%, #000 45%, transparent 86%);
+  filter: drop-shadow(0 12px 22px rgba(4, 15, 42, 0.35));
+}
+
+/* Bottom Centered Pill CTA */
+.tgs-cat3d-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.tgs-cat3d-viewall-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 24px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(247, 148, 29, 0.48);
+  background: #FFFFFF;
+  color: #0B1F4D !important;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow:
+    0 12px 28px -8px rgba(15, 52, 130, 0.18),
+    0 0 18px -4px rgba(247, 148, 29, 0.25);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.tgs-cat3d-viewall-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #F7941D 0%, #FB923C 100%);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(247, 148, 29, 0.45);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tgs-cat3d-viewall-btn:hover {
+  transform: translateY(-2px);
+  border-color: #F7941D;
+  box-shadow:
+    0 16px 32px -8px rgba(15, 52, 130, 0.24),
+    0 0 24px -2px rgba(247, 148, 29, 0.4);
+}
+
+.tgs-cat3d-viewall-btn:hover .tgs-cat3d-viewall-circle {
+  transform: translateX(3px);
+}
+
+/* ── Responsive Breakpoints ─────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .tgs-showcase-navy {
+    padding: 18px 0 34px;
+  }
+
+  .tgs-journey-stage {
+    height: 222px;
+  }
+
+  .tgs-journey-slot {
+    width: 276px;
+    height: 178px;
+  }
+
+  .tgs-cta-anchor-row {
+    margin-top: -54px;
+  }
+
+  .tgs-cta-panel-wrap {
+    width: 94%;
+  }
+
+  .tgs-cta-panel {
+    padding: 36px 56px 32px clamp(148px, 15vw, 190px);
+  }
+
+  .tgs-cta-panel-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .tgs-cat-section {
+    margin-top: 0;
+    padding: 20px 0 36px;
+  }
+
+  .tgs-cat3d-stage {
+    padding: 8px 0 24px;
+  }
+
+  .tgs-cat3d-rings-svg,
+  .tgs-cat3d-chip-anchor,
+  .tgs-cat3d-orbit-node {
+    display: none;
+  }
+
+  .tgs-cat3d-arc {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .tgs-cat3d-card,
+  .tgs-cat3d-card.is-featured {
+    max-width: none;
+    height: 184px;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .tgs-showcase-navy {
+    padding: 18px 0 32px;
+  }
+
+  .tgs-journey-stage {
+    height: 196px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
+  }
+
+  .tgs-journey-slot {
+    width: 220px;
+    height: 142px;
+  }
+
+  .tgs-editorial-overlay {
+    padding: 10px 12px 11px;
+  }
+
+  .tgs-editorial-title {
+    font-size: 13px;
+  }
+
+  .tgs-editorial-excerpt {
+    font-size: 10.5px;
+    -webkit-line-clamp: 1;
+  }
+
+  .tgs-cta-anchor-row {
+    margin: -34px auto 0;
+  }
+
+  .tgs-cta-panel-wrap {
+    width: 96%;
+  }
+
+  .tgs-cta-panel {
+    padding: 26px 20px 22px;
+    border-radius: 20px;
+    background:
+      radial-gradient(rgba(147, 197, 253, 0.14) 1px, transparent 1px),
+      radial-gradient(circle at 22% 24%, rgba(29, 78, 216, 0.34), transparent 54%),
+      radial-gradient(circle at 82% 76%, rgba(247, 148, 29, 0.14), transparent 48%),
+      linear-gradient(135deg, #071b46 0%, #051332 55%, #040d22 100%);
+    background-size: 16px 16px, 100% 100%, 100% 100%, 100% 100%;
+    border-top: 2.5px solid #F7941D;
+    border-bottom: 2.5px solid rgba(255, 255, 255, 0.94);
+  }
+
+  .tgs-cta-panel-bg {
+    display: none;
+  }
+
+  .tgs-cta-form {
+    flex-direction: column;
+    align-items: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    gap: 10px;
+  }
+
+  .tgs-cta-input-icon {
+    display: none;
+  }
+
+  .tgs-cta-input {
+    width: 100%;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .tgs-cta-btn {
+    width: 100%;
+    border-radius: 10px;
+    padding: 12px 20px;
+  }
+
+  .tgs-cat-section {
+    margin-top: 0;
+    padding: 28px 0 44px;
+    background: transparent;
+  }
+
+  .tgs-cat-inner {
+    padding: 0 16px;
+  }
+
+  .tgs-cat3d-heading {
+    font-size: 24px;
+  }
+
+  .tgs-cat3d-arc {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .tgs-cat3d-card,
+  .tgs-cat3d-card.is-featured {
+    height: 164px;
+    padding: 16px 12px;
+  }
+
+  .tgs-cat3d-icon-wrap,
+  .tgs-cat3d-card.is-featured .tgs-cat3d-icon-wrap {
+    width: 54px;
+    height: 54px;
+  }
+
+  .tgs-cat3d-name,
+  .tgs-cat3d-card.is-featured .tgs-cat3d-name {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tgs-cat3d-heading {
+    font-size: 22px;
+  }
+
+  .tgs-cat3d-subtitle {
+    font-size: 12.5px;
+  }
+}
+
+/* ── Reduced Motion Fallback ────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .tgs-trail-stream,
+  .tgs-trail-stream--delayed,
+  .tgs-trail-stream--fast {
+    animation: none !important;
+  }
+
+  .tgs-showcase-navy {
+    -webkit-clip-path: none !important;
+    clip-path: none !important;
+  }
+
+  .tgs-journey-stage {
+    height: auto !important;
+    display: flex;
+    gap: 16px;
+    overflow-x: auto !important;
+    padding: 12px clamp(16px, 2.5vw, 24px) 24px;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  .tgs-light-trails {
+    display: none !important;
+  }
+
+  .tgs-journey-slot {
+    position: relative !important;
+    transform: none !important;
+    opacity: 1 !important;
+    flex: 0 0 auto;
+  }
+
+  .tgs-editorial-card,
+  .tgs-editorial-bg-img,
+  .tgs-cat3d-card,
+  .tgs-cat3d-icon-wrap,
+  .tgs-cat3d-viewall-btn,
+  .tgs-cat3d-viewall-circle,
+  .tgs-cta-btn {
+    transition: none !important;
+  }
+
+  .tgs-cat3d-card {
+    transform: none !important;
+  }
+}

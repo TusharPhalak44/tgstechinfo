@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&family=Inter:wght@300;400;500;600;700&display=swap');
 @import './styles/responsive.css';
 
 @tailwind base;
@@ -57,6 +57,22 @@
   --gradient-accent-end: #60A5FA;
   --glass-bg: rgba(255,255,255,0.2);
   --glass-blur: 12px;
+
+  /* Shared Homepage Continuity Tokens */
+  --tgs-page-bg: var(--color-bg-alt);
+  --tgs-surface-light: #FFFFFF;
+  --tgs-surface-slate: #F3F7FE;
+  --tgs-icy-tint: #F1F6FF;
+  --tgs-soft-blue-wash: #EAF2FF;
+  --tgs-navy-deep: #030D24;
+  --tgs-navy-mid: #08245C;
+  --tgs-orange: var(--color-accent);
+  --tgs-border-ice: rgba(147, 197, 253, 0.55);
+  --tgs-shadow-elevated: 0 18px 40px -16px rgba(15, 52, 130, 0.14);
+  --tgs-radius-card: 24px;
+  --tgs-radius-featured: 30px;
+  --tgs-section-max: 1400px;
+  --tgs-section-px: clamp(20px, 3vw, 44px);
 }
 
 [data-theme="dark"] {

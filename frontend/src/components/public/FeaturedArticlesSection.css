@@ -1,0 +1,1237 @@
+/* Scoped styles for FeaturedArticlesSection — Authentic 3D Open Hardcover Book */
+
+.tgs-featured-section {
+  position: relative;
+  width: 100%;
+  padding: 46px 0 92px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #CFE0FE 0%, #D9E8FF 52%, #CFE0FE 100%);
+}
+
+.tgs-featured-section.is-dark {
+  background: linear-gradient(180deg, #0f172a 0%, #131f3a 50%, #0f172a 100%);
+}
+
+.tgs-book-defs-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tgs-featured-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tgs-featured-section.is-dark .tgs-featured-bg-svg {
+  opacity: 0.14;
+}
+
+.tgs-featured-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--tgs-section-max, 1400px);
+  margin: 0 auto;
+  padding: 0 var(--tgs-section-px, clamp(20px, 3vw, 44px));
+}
+
+/* ── Editorial Header ──────────────────────────────────────────────────────── */
+.tgs-featured-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+  flex-wrap: wrap;
+}
+
+.tgs-featured-header-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: min(100%, 320px);
+}
+
+.tgs-featured-eyebrow-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tgs-featured-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #0284C7;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.tgs-featured-eyebrow-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.45) 0%, rgba(247, 148, 29, 0.3) 50%, rgba(11, 31, 77, 0.06) 100%);
+}
+
+.tgs-featured-section.is-dark .tgs-featured-eyebrow {
+  color: #38BDF8;
+}
+
+.tgs-featured-section.is-dark .tgs-featured-eyebrow-line {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45) 0%, rgba(247, 148, 29, 0.3) 50%, rgba(255, 255, 255, 0.06) 100%);
+}
+
+.tgs-featured-heading {
+  margin: 0;
+  font-size: clamp(30px, 3.1vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #102D62;
+}
+
+.tgs-featured-section.is-dark .tgs-featured-heading {
+  color: #F1F5F9;
+}
+
+.tgs-featured-heading-accent {
+  color: #FF7900;
+}
+
+.tgs-featured-subtitle {
+  margin: 0;
+  font-size: clamp(15px, 1.2vw, 17px);
+  font-weight: 500;
+  line-height: 1.48;
+  color: #364F7B;
+  max-width: 660px;
+}
+
+.tgs-featured-section.is-dark .tgs-featured-subtitle {
+  color: #94A3B8;
+}
+
+/* Contrasting Solid Deep-Navy Pill CTA */
+.tgs-featured-viewall-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px 7px 20px;
+  border-radius: 9999px;
+  border: 1px solid #102D62;
+  background: #102D62;
+  color: #FFFFFF !important;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 24px -10px rgba(16, 45, 98, 0.42);
+  transition:
+    background 0.32s ease,
+    border-color 0.32s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease;
+}
+
+.tgs-featured-viewall-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #FF7900;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.32s ease;
+}
+
+.tgs-featured-viewall-arrow {
+  font-size: 12px;
+}
+
+.tgs-featured-viewall-btn:hover {
+  background: #0B1F4D;
+  border-color: #FF7900;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -8px rgba(16, 45, 98, 0.48);
+}
+
+.tgs-featured-viewall-btn:hover .tgs-featured-viewall-circle {
+  transform: translateX(2px) scale(1.06);
+  background: #FB923C;
+}
+
+.tgs-featured-section.is-dark .tgs-featured-viewall-btn {
+  background: #1E3A8A;
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+/* ── 3D Physical Hardcover Book Stage ──────────────────────────────────────── */
+.tgs-book-stage {
+  position: relative;
+  width: 100%;
+  perspective: 2400px;
+  perspective-origin: 50% 44%;
+  padding: 12px 0 28px;
+}
+
+.tgs-book-stage.is-interactive {
+  cursor: grab;
+}
+
+.tgs-book-stage.is-interactive:active {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* Shell is animated by GSAP ScrollTrigger from closed (-25%) to full open spread (0%) */
+.tgs-book-shell {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+.tgs-book-table-shadow {
+  position: absolute;
+  left: 50%;
+  right: -14px;
+  bottom: -22px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(11, 31, 77, 0.36) 0%, rgba(11, 31, 77, 0.14) 55%, transparent 78%);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Left & Right Hardcover Backings (Navy Jacket + Warm Orange Endpaper Trim) */
+.tgs-book-cover-half {
+  position: absolute;
+  top: 10px;
+  bottom: -14px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(180deg, #0D275C 0%, #091B42 78%, #061331 100%);
+  border: 2px solid #0B1F4D;
+  box-shadow:
+    inset 0 0 0 3.5px #F7941D,
+    0 26px 48px -14px rgba(11, 31, 77, 0.42);
+}
+
+.tgs-book-cover-half.is-right {
+  left: 50%;
+  right: -16px;
+  border-left: none;
+  border-radius: 0 14px 18px 0;
+}
+
+.tgs-book-cover-half.is-left {
+  left: -16px;
+  right: 50%;
+  border-right: none;
+  border-radius: 14px 0 0 18px;
+}
+
+.tgs-featured-section.is-dark .tgs-book-cover-half {
+  background: linear-gradient(180deg, #0F172A 0%, #070D1E 100%);
+  border-color: #1E3A8A;
+  box-shadow:
+    inset 0 0 0 3px #F7941D,
+    0 28px 54px -14px rgba(0, 0, 0, 0.72);
+}
+
+/* Bottom Center Recessed Spine Cradle */
+.tgs-book-spine-cradle {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 16px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, #0B1F4D 0%, #06122E 100%);
+  border: 2.5px solid #F7941D;
+  border-top: none;
+  box-shadow: 0 8px 16px rgba(7, 20, 51, 0.38);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Thick Layered Paper Block Underpages (Visible Outer Edges + Curved Bottom Paper Thickness) */
+.tgs-book-underpages {
+  position: absolute;
+  top: 6px;
+  bottom: -6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tgs-book-underpages.is-right {
+  left: 50%;
+  right: -8px;
+  border-radius: 0 12px 14px 4px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #F9F6EE 0px,
+      #EAE4D6 2px,
+      #DFD9C9 3px,
+      #F4EFE3 5px
+    );
+  border-right: 1px solid #C5BEB0;
+  border-bottom: 5px solid #E5DFD0;
+  box-shadow:
+    inset 0 -6px 10px -4px rgba(11, 31, 77, 0.16),
+    inset -8px 0 12px -6px rgba(11, 31, 77, 0.14);
+}
+
+.tgs-book-underpages.is-left {
+  left: -8px;
+  right: 50%;
+  border-radius: 12px 0 4px 14px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #DFD9C9 0px,
+      #F4EFE3 2px,
+      #EAE4D6 3px,
+      #F9F6EE 5px
+    );
+  border-left: 1px solid #C5BEB0;
+  border-bottom: 5px solid #E5DFD0;
+  box-shadow:
+    inset 0 -6px 10px -4px rgba(11, 31, 77, 0.16),
+    inset 8px 0 12px -6px rgba(11, 31, 77, 0.14);
+}
+
+.tgs-featured-section.is-dark .tgs-book-underpages.is-left,
+.tgs-featured-section.is-dark .tgs-book-underpages.is-right {
+  background: repeating-linear-gradient(90deg, #1E293B 0px, #334155 2px, #1E293B 4px);
+  border-color: #475569;
+  border-bottom-color: #334155;
+}
+
+/* Two-Page Open Spread Grid */
+.tgs-book-spread {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  transform-style: preserve-3d;
+}
+
+.tgs-book-spread.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Center Spine Gutter Shading */
+.tgs-book-center-gutter {
+  position: absolute;
+  top: 22px;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  background: linear-gradient(
+    90deg,
+    rgba(11, 31, 77, 0) 0%,
+    rgba(11, 31, 77, 0.12) 34%,
+    rgba(11, 31, 77, 0.3) 50%,
+    rgba(11, 31, 77, 0.12) 66%,
+    rgba(11, 31, 77, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 15;
+}
+
+.tgs-book-spread.is-single .tgs-book-center-gutter {
+  display: none;
+}
+
+/* ── Hinged Cover/Page Leaf (Swings 176deg -> 0deg via GSAP ScrollTrigger) ── */
+.tgs-book-leaf-hinge {
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: right center;
+  z-index: 10;
+}
+
+/* Closed Hardcover Front Cover (visible when closed, flips open to reveal Story 01) */
+.tgs-book-front-cover {
+  position: absolute;
+  inset: -6px 0 -10px -14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg) translateZ(3px);
+  z-index: 3;
+  border-radius: 6px 18px 18px 6px;
+  background:
+    radial-gradient(circle at 75% 22%, rgba(56, 189, 248, 0.16) 0%, transparent 52%),
+    radial-gradient(circle at 22% 82%, rgba(247, 148, 29, 0.18) 0%, transparent 50%),
+    linear-gradient(145deg, #133372 0%, #0B1F4D 54%, #061331 100%);
+  border: 2px solid #1E3A8A;
+  box-shadow:
+    inset 0 0 0 2px rgba(247, 148, 29, 0.72),
+    inset 16px 0 28px -12px rgba(0, 0, 0, 0.55),
+    0 24px 48px -12px rgba(7, 13, 30, 0.58);
+  padding: clamp(22px, 2.8vw, 36px);
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  cursor: pointer;
+}
+
+/* Spine Crease Grooves on Left Edge of Front Cover */
+.tgs-book-front-spine-grooves {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 6px;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-right: 1.5px solid rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.tgs-book-front-frame {
+  width: 100%;
+  border-radius: 10px;
+  border: 1.5px solid rgba(247, 148, 29, 0.48);
+  padding: clamp(20px, 2.6vw, 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 60%);
+}
+
+.tgs-book-front-brand {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+  color: #7DD3FC;
+  text-transform: uppercase;
+}
+
+.tgs-book-front-badge {
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 1.6px;
+  color: #F7941D;
+  text-transform: uppercase;
+}
+
+.tgs-book-front-title {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.tgs-book-front-title span {
+  color: #FF8A1F;
+}
+
+.tgs-book-front-caption {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(226, 232, 240, 0.82);
+  max-width: 280px;
+}
+
+.tgs-book-front-emblem {
+  margin-top: auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(247, 148, 29, 0.16);
+  border: 1px solid rgba(247, 148, 29, 0.55);
+  color: #F7941D;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+/* ── Open Book Pages (Realistic Arched Paper Silhouette + Spine Shadow) ─────── */
+.tgs-book-page {
+  position: relative;
+  padding: clamp(32px, 3.2vw, 44px) clamp(20px, 2.4vw, 32px) clamp(28px, 2.8vw, 38px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tgs-book-page.is-left-page {
+  transform: rotateY(0deg) translateZ(2px);
+  clip-path: url(#tgsBookLeftPageClip);
+  background: linear-gradient(
+    90deg,
+    #EEF2F8 0%,
+    #FFFFFF 14%,
+    #FFFFFF 82%,
+    #EEF2F9 93%,
+    #D6DFEE 100%
+  );
+  box-shadow: inset -18px 0 28px -14px rgba(11, 31, 77, 0.22);
+}
+
+.tgs-book-page.is-right-page {
+  transform: translateZ(0px);
+  clip-path: url(#tgsBookRightPageClip);
+  background: linear-gradient(
+    90deg,
+    #D6DFEE 0%,
+    #EEF2F9 7%,
+    #FFFFFF 18%,
+    #FFFFFF 86%,
+    #EEF2F8 100%
+  );
+  box-shadow: inset 18px 0 28px -14px rgba(11, 31, 77, 0.22);
+}
+
+/* Lighting sweep across leaf as it settles open */
+.tgs-book-page-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 58%);
+  opacity: 0.65;
+}
+
+.tgs-featured-section.is-dark .tgs-book-page.is-left-page {
+  background: linear-gradient(90deg, #162033 0%, #1E293B 14%, #1E293B 84%, #11192B 100%);
+}
+
+.tgs-featured-section.is-dark .tgs-book-page.is-right-page {
+  background: linear-gradient(90deg, #11192B 0%, #1E293B 16%, #1E293B 86%, #162033 100%);
+}
+
+/* Inner 2-Column Editorial Page Layout (Photo Left + Article Copy Right) */
+.tgs-book-page-link {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(14px, 1.7vw, 24px);
+  align-items: stretch;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.tgs-book-page-link:focus-visible {
+  outline: 2px solid #FF7900;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+/* Left Portrait Visual Frame */
+.tgs-book-media-wrap {
+  display: flex;
+  align-items: stretch;
+}
+
+.tgs-book-media {
+  position: relative;
+  width: 100%;
+  min-height: 265px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #EAF3FF;
+  box-shadow: 0 12px 26px -12px rgba(11, 31, 77, 0.25);
+}
+
+.tgs-book-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tgs-book-page-link:hover .tgs-book-img {
+  transform: scale(1.055);
+}
+
+.tgs-book-media-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 265px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 42px;
+  color: #3B82F6;
+  background: linear-gradient(135deg, #EAF3FF 0%, #DCEAFF 100%);
+}
+
+/* Curved Bottom Corner Swoop Ribbon matching Mockup */
+.tgs-book-media-swoop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 36px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tgs-book-media-swoop.is-orange {
+  color: #FF7900;
+}
+
+.tgs-book-media-swoop.is-blue {
+  color: #0AAEEF;
+}
+
+/* Right Editorial Copy Column inside Book Page */
+.tgs-book-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 2px;
+}
+
+.tgs-book-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.tgs-book-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: #F1F5F9;
+  color: #0B1F4D;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tgs-featured-section.is-dark .tgs-book-cat-pill {
+  background: rgba(255, 255, 255, 0.1);
+  color: #F1F5F9;
+}
+
+.tgs-book-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tgs-book-cat-pill.is-orange .tgs-book-cat-dot {
+  background: #FF7900;
+}
+
+.tgs-book-cat-pill.is-blue .tgs-book-cat-dot {
+  background: #0AAEEF;
+}
+
+.tgs-book-story-tag {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #102D62;
+  white-space: nowrap;
+}
+
+.tgs-featured-section.is-dark .tgs-book-story-tag {
+  color: #CBD5E1;
+}
+
+.tgs-book-story-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(16, 45, 98, 0.18);
+  min-width: 14px;
+}
+
+.tgs-featured-section.is-dark .tgs-book-story-line {
+  background: rgba(203, 213, 225, 0.22);
+}
+
+.tgs-book-article-title {
+  margin: 0 0 11px;
+  font-size: clamp(17.5px, 1.5vw, 22px);
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: #0B1F4D;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.25s ease;
+}
+
+.tgs-book-page.is-left-page .tgs-book-page-link:hover .tgs-book-article-title {
+  color: #C45100;
+}
+
+.tgs-book-page.is-right-page .tgs-book-page-link:hover .tgs-book-article-title {
+  color: #0284C7;
+}
+
+.tgs-featured-section.is-dark .tgs-book-article-title {
+  color: #F8FAFC;
+}
+
+.tgs-book-accent-bar {
+  width: 34px;
+  height: 3.5px;
+  border-radius: 9999px;
+  margin-bottom: 11px;
+  display: inline-block;
+}
+
+.tgs-book-accent-bar.is-orange {
+  background: #FF7900;
+}
+
+.tgs-book-accent-bar.is-blue {
+  background: #0AAEEF;
+}
+
+.tgs-book-article-desc {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #526789;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tgs-featured-section.is-dark .tgs-book-article-desc {
+  color: #94A3B8;
+}
+
+.tgs-book-cta-row {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tgs-book-cta-text {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0B1F4D;
+  letter-spacing: -0.01em;
+}
+
+.tgs-featured-section.is-dark .tgs-book-cta-text {
+  color: #F1F5F9;
+}
+
+.tgs-book-cta-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #FF7900;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px -4px rgba(255, 121, 0, 0.52);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+}
+
+.tgs-book-cta-arrow {
+  font-size: 12px;
+}
+
+.tgs-book-page-link:hover .tgs-book-cta-circle {
+  transform: translateX(4px) scale(1.08);
+  background: #F7941D;
+}
+
+/* Orange Swallowtail Ribbon Bookmark below Center Spine */
+.tgs-book-ribbon {
+  position: absolute;
+  left: 50%;
+  margin-left: -12px;
+  bottom: -48px;
+  width: 24px;
+  height: 40px;
+  background: linear-gradient(180deg, #E66A00 0%, #FF7900 45%, #FFA940 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  filter: drop-shadow(0 6px 10px rgba(11, 31, 77, 0.28));
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ── 3D Turning Paper Leaf Overlay during Interactive Flip ─────────────────── */
+.tgs-book-turning-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 28;
+}
+
+.tgs-book-turning-leaf.is-next {
+  left: 50%;
+  transform-origin: left center;
+}
+
+.tgs-book-turning-leaf.is-prev {
+  left: 0;
+  transform-origin: right center;
+}
+
+.tgs-book-turn-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.tgs-book-turn-face.is-front {
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.tgs-book-turn-face.is-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+.tgs-book-turn-face.is-right-shape {
+  clip-path: url(#tgsBookRightPageClip);
+  background: linear-gradient(
+    90deg,
+    #D6DFEE 0%,
+    #EEF2F9 7%,
+    #FFFFFF 18%,
+    #FFFFFF 86%,
+    #EEF2F8 100%
+  );
+  box-shadow:
+    inset 18px 0 28px -14px rgba(11, 31, 77, 0.22),
+    -12px 18px 34px -12px rgba(11, 31, 77, 0.34);
+}
+
+.tgs-book-turn-face.is-left-shape {
+  clip-path: url(#tgsBookLeftPageClip);
+  background: linear-gradient(
+    90deg,
+    #EEF2F8 0%,
+    #FFFFFF 14%,
+    #FFFFFF 82%,
+    #EEF2F9 93%,
+    #D6DFEE 100%
+  );
+  box-shadow:
+    inset -18px 0 28px -14px rgba(11, 31, 77, 0.22),
+    12px 18px 34px -12px rgba(11, 31, 77, 0.34);
+}
+
+.tgs-featured-section.is-dark .tgs-book-turn-face.is-right-shape {
+  background: linear-gradient(90deg, #11192B 0%, #1E293B 16%, #1E293B 86%, #162033 100%);
+}
+
+.tgs-featured-section.is-dark .tgs-book-turn-face.is-left-shape {
+  background: linear-gradient(90deg, #162033 0%, #1E293B 14%, #1E293B 84%, #11192B 100%);
+}
+
+.tgs-book-page.is-turn-surface {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+/* ── Interactive Page-Curl Corner Triggers ─────────────────────────────────── */
+.tgs-book-corner-curl {
+  position: absolute;
+  bottom: 22px;
+  z-index: 12;
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 78px;
+  height: 52px;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  outline: none;
+}
+
+.tgs-book-corner-curl.is-right {
+  right: 6px;
+  justify-content: flex-end;
+}
+
+.tgs-book-corner-curl.is-left {
+  left: 6px;
+  justify-content: flex-start;
+}
+
+.tgs-book-corner-fold {
+  position: absolute;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tgs-book-corner-curl.is-right .tgs-book-corner-fold {
+  right: 0;
+  background: linear-gradient(315deg, #DDE6F5 0%, #F1F5F9 48%, #FFFFFF 52%, rgba(255, 255, 255, 0) 53%);
+  border-top-left-radius: 8px;
+  box-shadow: -3px -3px 10px rgba(11, 31, 77, 0.14);
+}
+
+.tgs-book-corner-curl.is-left .tgs-book-corner-fold {
+  left: 0;
+  background: linear-gradient(45deg, #DDE6F5 0%, #F1F5F9 48%, #FFFFFF 52%, rgba(255, 255, 255, 0) 53%);
+  border-top-right-radius: 8px;
+  box-shadow: 3px -3px 10px rgba(11, 31, 77, 0.14);
+}
+
+.tgs-featured-section.is-dark .tgs-book-corner-curl.is-right .tgs-book-corner-fold {
+  background: linear-gradient(315deg, #0F172A 0%, #334155 48%, #475569 52%, transparent 53%);
+}
+
+.tgs-featured-section.is-dark .tgs-book-corner-curl.is-left .tgs-book-corner-fold {
+  background: linear-gradient(45deg, #0F172A 0%, #334155 48%, #475569 52%, transparent 53%);
+}
+
+.tgs-book-corner-curl:hover .tgs-book-corner-fold,
+.tgs-book-corner-curl:focus-visible .tgs-book-corner-fold {
+  width: 38px;
+  height: 38px;
+}
+
+.tgs-book-corner-hint {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(11, 31, 77, 0.88);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.24s ease, transform 0.24s ease, background 0.2s ease;
+  margin: 0 6px 6px;
+}
+
+.tgs-book-corner-curl:hover .tgs-book-corner-hint,
+.tgs-book-corner-curl:focus-visible .tgs-book-corner-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tgs-book-corner-curl.is-right:hover .tgs-book-corner-hint {
+  background: #FF7900;
+}
+
+/* ── Colophon Page (shown on right page when total article count is odd) ──── */
+.tgs-book-colophon {
+  height: 100%;
+  min-height: 265px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 8px;
+}
+
+.tgs-book-colophon-tag {
+  font-size: 11px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  color: #0284C7;
+  text-transform: uppercase;
+}
+
+.tgs-book-colophon-title {
+  margin: 0;
+  font-size: clamp(19px, 1.7vw, 24px);
+  font-weight: 800;
+  color: #0B1F4D;
+  line-height: 1.24;
+}
+
+.tgs-featured-section.is-dark .tgs-book-colophon-title {
+  color: #F8FAFC;
+}
+
+.tgs-book-colophon-desc {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #526789;
+  max-width: 340px;
+}
+
+.tgs-featured-section.is-dark .tgs-book-colophon-desc {
+  color: #94A3B8;
+}
+
+.tgs-book-colophon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border-radius: 9999px;
+  border: none;
+  background: #FF7900;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -6px rgba(255, 121, 0, 0.52);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.tgs-book-colophon-btn:hover {
+  transform: translateY(-2px);
+  background: #E66A00;
+}
+
+/* ── Bottom Page-Flip Controls & Story Progress Bar ────────────────────────── */
+.tgs-book-pager-bar {
+  margin-top: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.4vw, 28px);
+  flex-wrap: wrap;
+}
+
+.tgs-book-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  border: 1px solid rgba(11, 31, 77, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: #0B1F4D;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -10px rgba(11, 31, 77, 0.24);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.tgs-book-pager-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #0B1F4D;
+  border-color: #0B1F4D;
+  color: #FFFFFF;
+}
+
+.tgs-book-pager-btn.is-next:hover:not(:disabled) {
+  background: #FF7900;
+  border-color: #FF7900;
+  color: #FFFFFF;
+}
+
+.tgs-book-pager-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tgs-featured-section.is-dark .tgs-book-pager-btn {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #F1F5F9;
+}
+
+.tgs-featured-section.is-dark .tgs-book-pager-btn:hover:not(:disabled) {
+  background: #38BDF8;
+  border-color: #38BDF8;
+  color: #0B1F4D;
+}
+
+.tgs-book-pager-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.tgs-book-pager-count {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0B1F4D;
+}
+
+.tgs-featured-section.is-dark .tgs-book-pager-count {
+  color: #F1F5F9;
+}
+
+.tgs-book-pager-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: #475569;
+  font-style: italic;
+}
+
+.tgs-featured-section.is-dark .tgs-book-pager-hint {
+  color: #94A3B8;
+}
+
+/* ── Responsive Breakpoints ────────────────────────────────────────────────── */
+@media (max-width: 1120px) {
+  .tgs-book-page-link {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .tgs-book-media {
+    min-height: 200px;
+    aspect-ratio: 16 / 10;
+  }
+
+  .tgs-book-media-fallback {
+    min-height: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tgs-featured-section {
+    padding: 32px 0 68px;
+  }
+
+  .tgs-featured-header {
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .tgs-featured-heading {
+    font-size: 28px;
+  }
+
+  .tgs-featured-subtitle {
+    font-size: 14px;
+  }
+
+  .tgs-book-shell {
+    transform: none !important;
+  }
+
+  .tgs-book-table-shadow,
+  .tgs-book-cover-half,
+  .tgs-book-underpages,
+  .tgs-book-center-gutter,
+  .tgs-book-front-cover,
+  .tgs-book-spine-cradle {
+    display: none;
+  }
+
+  .tgs-book-leaf-hinge {
+    transform: none !important;
+  }
+
+  .tgs-book-spread {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .tgs-book-page.is-left-page,
+  .tgs-book-page.is-right-page {
+    clip-path: none;
+    border-radius: 18px;
+    padding: 18px;
+    background: #FFFFFF;
+    border: 2px solid #0B1F4D;
+    box-shadow:
+      inset 0 0 0 2px #F7941D,
+      0 14px 28px -12px rgba(11, 31, 77, 0.25);
+    transform-origin: center top;
+  }
+
+  .tgs-featured-section.is-dark .tgs-book-page.is-left-page,
+  .tgs-featured-section.is-dark .tgs-book-page.is-right-page {
+    background: #1E293B;
+    border-color: #3B82F6;
+  }
+
+  .tgs-book-ribbon,
+  .tgs-book-corner-curl,
+  .tgs-book-turning-leaf {
+    display: none;
+  }
+
+  .tgs-book-pager-bar {
+    margin-top: 20px;
+    gap: 10px;
+  }
+
+  .tgs-book-pager-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tgs-book-shell,
+  .tgs-book-leaf-hinge,
+  .tgs-book-cover-half.is-left,
+  .tgs-book-underpages.is-left,
+  .tgs-book-page,
+  .tgs-book-page-sheen,
+  .tgs-book-center-gutter,
+  .tgs-book-table-shadow,
+  .tgs-book-ribbon,
+  .tgs-book-img,
+  .tgs-book-cta-circle,
+  .tgs-featured-viewall-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -941,9 +941,105 @@ const Navbar = () => {
           from { opacity: 0; transform: translateY(-14px); }
           to   { opacity: 1; transform: translateY(0); }
         }
+        @keyframes navChristmasSway {
+          0%, 100% { transform: rotate(-2.2deg); }
+          50%      { transform: rotate(2.2deg); }
+        }
+
+        /* ── Hanging Merry Christmas Badge on Left of Logo ── */
+        .navbar-christmas-hang {
+          align-self: flex-start;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          flex-shrink: 0;
+          transform-origin: top center;
+          animation: navChristmasSway 4.2s ease-in-out infinite;
+          pointer-events: none;
+          user-select: none;
+        }
+        .navbar-christmas-pin {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #FBBF24;
+          margin-top: 2px;
+          box-shadow: 0 0 4px rgba(251, 191, 36, 0.75);
+        }
+        .navbar-christmas-cord {
+          width: 1.5px;
+          height: 6px;
+          background: linear-gradient(180deg, #FBBF24 0%, #F7941D 100%);
+        }
+        .navbar-christmas-tag {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 4px 10px 5px;
+          border-radius: 6px 6px 10px 10px;
+          background: linear-gradient(155deg, #B91C1C 0%, #991B1B 62%, #7F1D1D 100%);
+          border: 1.5px solid #FBBF24;
+          box-shadow: 0 5px 12px -4px rgba(127, 29, 29, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+          line-height: 1.08;
+          white-space: nowrap;
+        }
+        .navbar-christmas-line1 {
+          font-size: 9px;
+          font-weight: 700;
+          font-style: italic;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #FDE68A;
+        }
+        .navbar-christmas-line2 {
+          font-size: 10.5px;
+          font-weight: 800;
+          font-style: italic;
+          letter-spacing: 0.02em;
+          color: #FFFFFF;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .navbar-christmas-hang {
+            animation: none;
+          }
+        }
+        @media (max-width: 440px) {
+          .navbar-brand-group {
+            gap: 5px !important;
+          }
+          .navbar-christmas-cord {
+            height: 4px !important;
+          }
+          .navbar-christmas-tag {
+            padding: 3px 7px 4px !important;
+          }
+          .navbar-christmas-line1 {
+            font-size: 8px !important;
+          }
+          .navbar-christmas-line2 {
+            font-size: 9px !important;
+          }
+          .navbar-logo-img {
+            height: 30px !important;
+            max-width: 96px !important;
+          }
+        }
 
         /* ── Granular Responsive Styles for Zero-Overlap Desktop & Laptop Navbar ── */
         @media (min-width: 768px) and (max-width: 1040px) {
+          .navbar-christmas-cord {
+            height: 4px !important;
+          }
+          .navbar-christmas-tag {
+            padding: 3px 7px 4px !important;
+          }
+          .navbar-christmas-line1 {
+            font-size: 8px !important;
+          }
+          .navbar-christmas-line2 {
+            font-size: 9.5px !important;
+          }
           .nav-link-item {
             font-size: 11.5px !important;
             padding: 3px 5px !important;
@@ -952,8 +1048,8 @@ const Navbar = () => {
             gap: 1px !important;
           }
           .navbar-logo-img {
-            height: 36px !important;
-            max-width: 125px !important;
+            height: 32px !important;
+            max-width: 108px !important;
           }
           .nav-contact-btn {
             height: 34px !important;
@@ -1140,9 +1236,18 @@ const Navbar = () => {
             position: 'relative'
           }}>
 
-            {/* Left: Brand Logo (FlexShrink 0 to never shrink or get overlapped) */}
-            <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+            {/* Left: Hanging Merry Christmas Tag + Brand Logo (FlexShrink 0 to never shrink or get overlapped) */}
+            <div className="navbar-brand-group" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 'clamp(6px, 0.8vw, 12px)', flexShrink: 0, height: '100%' }}>
+              <div className="navbar-christmas-hang" aria-label="Merry Christmas">
+                <span className="navbar-christmas-pin" aria-hidden="true" />
+                <span className="navbar-christmas-cord" aria-hidden="true" />
+                <span className="navbar-christmas-tag">
+                  <span className="navbar-christmas-line1">Merry</span>
+                  <span className="navbar-christmas-line2">Christmas</span>
+                </span>
+              </div>
+
+              <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                 <img
                   src={navbarLogo || '/images/navbar-logo.png'}
                   alt="TGS TechInfo"

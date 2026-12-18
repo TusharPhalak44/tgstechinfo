@@ -160,7 +160,44 @@ const Footer = ({ simplified = false }) => {
 
   // Full footer for public pages
   return (
-    <footer style={{ background: darkMode ? '#0f172a' : 'var(--color-primary)', marginTop: 0, position: 'relative', zIndex: 1, color: '#FFFFFF' }}>
+    <footer style={{ background: darkMode ? '#0f172a' : 'var(--color-primary)', marginTop: 0, position: 'relative', zIndex: 1, color: '#FFFFFF', overflow: 'hidden' }}>
+      {/* Christmas Footer Video Background */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: 'center bottom',
+          opacity: 0.54,
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      >
+        <source src="/christmas_footer.mp4" type="video/mp4" />
+      </video>
+
+      {/* Translucent Navy Scrim for Footer Readability */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: darkMode
+            ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.68) 0%, rgba(10, 18, 41, 0.52) 55%, rgba(7, 13, 30, 0.74) 100%)'
+            : 'linear-gradient(180deg, rgba(11, 31, 77, 0.64) 0%, rgba(10, 22, 54, 0.46) 55%, rgba(6, 15, 38, 0.72) 100%)',
+          pointerEvents: 'none',
+          zIndex: 1,
+        }}
+      />
+
       {/* Global Footer White Text Rules */}
       <style>{`
         .footer-grid {
@@ -183,7 +220,7 @@ const Footer = ({ simplified = false }) => {
       `}</style>
 
       {/* ── Main footer ── */}
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '60px 24px 44px' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '60px 24px 44px', position: 'relative', zIndex: 2 }}>
         <div className="footer-grid">
 
           {/* Brand */}
@@ -323,10 +360,10 @@ const Footer = ({ simplified = false }) => {
       </div>
 
       {/* ── Divider ── */}
-      <div style={{ height: 1, background: 'rgba(255, 255, 255, 0.15)', margin: '0 24px' }} />
+      <div style={{ height: 1, background: 'rgba(255, 255, 255, 0.15)', margin: '0 24px', position: 'relative', zIndex: 2 }} />
 
       {/* ── Bottom bar ── */}
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '18px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '18px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, position: 'relative', zIndex: 2 }}>
         <span style={{ fontSize: 13, color: '#FFFFFF', textAlign: 'center', width: '100%', display: 'block' }} className="footer-copyright">
           © {year} <span style={{ color: '#FFFFFF', fontWeight: 700 }}>TGS Tech Info</span>. All rights reserved.
         </span>

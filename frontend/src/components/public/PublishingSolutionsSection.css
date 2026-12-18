@@ -1,0 +1,450 @@
+/* Scoped styles for PublishingSolutionsSection — Desk Illustration + 4 Slanted Format Ribbons */
+
+.tgs-sol-section {
+  position: relative;
+  width: 100%;
+  padding: 64px 0 68px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #E6EEFD 0%, #ECF3FE 55%, #E8F0FD 100%);
+}
+
+.tgs-sol-section.is-dark {
+  background: linear-gradient(180deg, #0f172a 0%, #111d38 50%, #0f172a 100%);
+}
+
+.tgs-sol-bottom-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 72px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-bottom-wave {
+  opacity: 0.45;
+}
+
+.tgs-sol-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--tgs-section-max, 1400px);
+  margin: 0 auto;
+  padding: 0 var(--tgs-section-px, clamp(20px, 3vw, 44px));
+  display: grid;
+  grid-template-columns: minmax(290px, 0.88fr) 76px minmax(0, 1.38fr);
+  gap: clamp(8px, 1.4vw, 18px);
+  align-items: center;
+}
+
+/* ── Left Editorial Column + Desk Scene ───────────────────────────────────── */
+.tgs-sol-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tgs-sol-section.is-visible .tgs-sol-left {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tgs-sol-eyebrow-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.tgs-sol-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #0284C7;
+  flex-shrink: 0;
+}
+
+.tgs-sol-eyebrow-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.45) 0%, rgba(247, 148, 29, 0.3) 50%, rgba(11, 31, 77, 0.06) 100%);
+}
+
+.tgs-sol-section.is-dark .tgs-sol-eyebrow {
+  color: #38BDF8;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-eyebrow-line {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45) 0%, rgba(247, 148, 29, 0.3) 50%, rgba(255, 255, 255, 0.06) 100%);
+}
+
+.tgs-sol-heading {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #0B1F4D;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-heading {
+  color: #F1F5F9;
+}
+
+.tgs-sol-heading-highlight {
+  position: relative;
+  display: inline-block;
+  color: #FF7900;
+  font-style: italic;
+}
+
+.tgs-sol-underline {
+  position: absolute;
+  left: -2%;
+  bottom: -7px;
+  width: 104%;
+  height: 13px;
+  pointer-events: none;
+}
+
+.tgs-sol-desc {
+  margin: 0 0 18px;
+  font-size: clamp(14px, 1.05vw, 15.5px);
+  font-weight: 500;
+  line-height: 1.55;
+  color: #475569;
+  max-width: 370px;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-desc {
+  color: #94A3B8;
+}
+
+.tgs-sol-desk-wrap {
+  width: 100%;
+  max-width: 470px;
+  margin-top: 4px;
+  margin-left: -12px;
+  overflow: hidden;
+  background: transparent;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 47%, #000 52%, transparent 93%);
+  mask-image: radial-gradient(ellipse 68% 64% at 50% 47%, #000 52%, transparent 93%);
+}
+
+.tgs-sol-desk-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: -10%;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-desk-wrap {
+  mix-blend-mode: normal;
+  border-color: transparent;
+}
+
+/* ── Center Orange Curved Orbit Arc + Nodes ───────────────────────────────── */
+.tgs-sol-orbit-svg {
+  width: 76px;
+  height: 440px;
+  display: block;
+  pointer-events: none;
+}
+
+/* ── Right Stack of 4 Horizontal Slanted Ribbon Cards ─────────────────────── */
+.tgs-sol-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tgs-sol-card {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F7FAFF 100%);
+  border: 1px solid #E4ECF7;
+  padding: 16px 22px;
+  box-shadow:
+    0 12px 30px -14px rgba(11, 31, 77, 0.12),
+    0 2px 8px rgba(11, 31, 77, 0.04);
+  opacity: 0;
+  transform: translateX(26px) skewX(-9deg);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1.24, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.28s ease,
+    opacity 0.55s ease var(--reveal-delay, 0ms);
+}
+
+/* Colored folded right edge cap matching each card theme */
+.tgs-sol-card.is-blue { border-right: 8px solid #1D4ED8; }
+.tgs-sol-card.is-emerald { border-right: 8px solid #059669; }
+.tgs-sol-card.is-orange { border-right: 8px solid #FF7900; }
+.tgs-sol-card.is-violet { border-right: 8px solid #6D28D9; }
+
+.tgs-sol-section.is-visible .tgs-sol-card {
+  opacity: 1;
+  transform: translateX(0) skewX(-9deg);
+}
+
+.tgs-sol-section.is-visible .tgs-sol-card:hover,
+.tgs-sol-card:hover {
+  transform: translateX(8px) translateY(-2px) skewX(-9deg);
+  box-shadow:
+    0 20px 42px -12px rgba(11, 31, 77, 0.18),
+    0 6px 16px rgba(67, 139, 255, 0.08);
+}
+
+.tgs-sol-section.is-dark .tgs-sol-card {
+  background: linear-gradient(135deg, #1E293B 0%, #172136 100%);
+  border-color: #334155;
+}
+
+.tgs-sol-card-inner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  transform: skewX(9deg);
+}
+
+/* Solid Colored Icon Tile */
+.tgs-sol-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  transition: transform 0.3s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+.tgs-sol-card:hover .tgs-sol-icon {
+  transform: scale(1.08);
+}
+
+.tgs-sol-icon.is-blue {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.45);
+}
+
+.tgs-sol-icon.is-emerald {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.45);
+}
+
+.tgs-sol-icon.is-orange {
+  background: linear-gradient(135deg, #FB923C 0%, #FF7900 100%);
+  box-shadow: 0 8px 18px -4px rgba(255, 121, 0, 0.45);
+}
+
+.tgs-sol-icon.is-violet {
+  background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+  box-shadow: 0 8px 18px -4px rgba(109, 40, 217, 0.45);
+}
+
+.tgs-sol-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.tgs-sol-card-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0B1F4D;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-card-title {
+  color: #F1F5F9;
+}
+
+.tgs-sol-card-desc {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.48;
+  color: #64748B;
+}
+
+.tgs-sol-section.is-dark .tgs-sol-card-desc {
+  color: #94A3B8;
+}
+
+.tgs-sol-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tgs-sol-tag {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tgs-sol-tag.is-blue {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+}
+
+.tgs-sol-tag.is-emerald {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.tgs-sol-tag.is-orange {
+  background: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid rgba(255, 121, 0, 0.22);
+}
+
+.tgs-sol-tag.is-violet {
+  background: #F5F3FF;
+  color: #6D28D9;
+  border: 1px solid rgba(124, 58, 237, 0.2);
+}
+
+.tgs-sol-section.is-dark .tgs-sol-tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: #E2E8F0;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Right Circular Arrow Pill */
+.tgs-sol-arrow-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #0B1F4D;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background 0.28s ease,
+    border-color 0.28s ease,
+    color 0.28s ease,
+    transform 0.28s ease;
+}
+
+.tgs-sol-card.is-blue:hover .tgs-sol-arrow-btn {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+  transform: translateX(3px);
+}
+
+.tgs-sol-card.is-emerald:hover .tgs-sol-arrow-btn {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+  transform: translateX(3px);
+}
+
+.tgs-sol-card.is-orange:hover .tgs-sol-arrow-btn {
+  background: #FF7900;
+  border-color: #FF7900;
+  color: #FFFFFF;
+  transform: translateX(3px);
+}
+
+.tgs-sol-card.is-violet:hover .tgs-sol-arrow-btn {
+  background: #6D28D9;
+  border-color: #6D28D9;
+  color: #FFFFFF;
+  transform: translateX(3px);
+}
+
+.tgs-sol-section.is-dark .tgs-sol-arrow-btn {
+  background: #0F172A;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+/* ── Responsive Breakpoints ───────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .tgs-sol-inner {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .tgs-sol-orbit-svg {
+    display: none;
+  }
+
+  .tgs-sol-left {
+    align-items: flex-start;
+    max-width: 560px;
+  }
+
+  .tgs-sol-desk-wrap {
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tgs-sol-section {
+    padding: 40px 0 68px;
+  }
+
+  .tgs-sol-heading {
+    font-size: 26px;
+  }
+
+  .tgs-sol-card,
+  .tgs-sol-section.is-visible .tgs-sol-card,
+  .tgs-sol-section.is-visible .tgs-sol-card:hover,
+  .tgs-sol-card:hover {
+    transform: translateX(0) skewX(0deg);
+    padding: 16px;
+  }
+
+  .tgs-sol-card-inner {
+    transform: skewX(0deg);
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .tgs-sol-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+    border-radius: 12px;
+  }
+
+  .tgs-sol-arrow-btn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tgs-sol-left,
+  .tgs-sol-card,
+  .tgs-sol-icon,
+  .tgs-sol-arrow-btn {
+    transition: none !important;
+  }
+}
