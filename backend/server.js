@@ -356,8 +356,13 @@ app.use('/api/admin/events', require('./src/routes/eventRoutes'));
 // File-based Landing Pages (/lp/:slug and /lp/:slug/*)
 app.use('/lp', require('./src/routes/fileLandingRoutes'));
 
-// Public Search Engine Endpoints
+// Public Search Engine & RSS Endpoints
 app.get(['/sitemap.xml', '/sitemap'], require('./src/controllers/seoController').generateSitemap);
+const rssRoutes = require('./src/routes/rssRoutes');
+app.get(['/rss.xml', '/rss', '/api/public/rss.xml'], rssRoutes.sendAllFeed);
+app.get('/api/public/rss/category/:slug', rssRoutes.sendCategoryFeed);
+app.use('/api/public/rss', rssRoutes.router);
+app.use('/rss', rssRoutes.router);
 app.get('/robots.txt', (req, res) => {
     const baseUrl = (process.env.BASE_URL || process.env.SITE_URL || 'https://tgstechinfo.com').replace(/\/+$/, '');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');

@@ -316,6 +316,47 @@ class NewsletterService {
 
         // 6b. Sync to Benchmark Email (Marketing / Subscription Lists)
         let benchmarkSynced = false;
+        let benchmarkPrimarySynced = false;
+        const siteBaseUrl = String(process.env.SITE_URL || frontendUrl || 'https://tgstechinfo.com').replace(/\/+$/, '');
+        const resolvedTopicPath = normalizedInterestType === 'industry'
+            ? `/industry/${encodeURIComponent(normalizedInterestValue)}`
+            : (normalizedInterestType === 'technology' ? `/category/${encodeURIComponent(normalizedInterestValue)}` : '');
+        const resolvedTargetUrl = (source === 'content_detail' && reqUrlFallback(source_page_url, siteBaseUrl))
+            || (resolvedTopicPath ? `${siteBaseUrl}${resolvedTopicPath}` : siteBaseUrl);
+
+        function reqUrlFallback(candidate, base) {
+            if (!candidate || typeof candidate !== 'string') return '';
+            const trimmed = candidate.trim();
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            if (trimmed.startsWith('/')) return `${base}${trimmed}`;
+            return '';
+        }
+
+        // Resolve parent category for content_detail subscriptions so the subscriber also joins
+        // that category's Benchmark list (for daily category RSS alerts & cross-category welcomes).
+        let parentCategorySlug = normalizedInterestValue !== 'all' ? normalizedInterestValue : '';
+        let parentCategoryName = '';
+        let parentCategoryType = normalizedInterestType === 'industry' ? 'industry' : 'technology';
+
+        if (source === 'content_detail' && content_id) {
+            try {
+                const [catRows] = await pool.query(
+                    `SELECT cat.slug, cat.name, cat.type
+                     FROM contents c
+                     LEFT JOIN categories cat ON c.category_id = cat.id
+                     WHERE c.id = ? LIMIT 1`,
+                    [content_id]
+                );
+                if (catRows && catRows[0] && (catRows[0].slug || catRows[0].name)) {
+                    parentCategorySlug = catRows[0].slug || catRows[0].name;
+                    parentCategoryName = catRows[0].name || catRows[0].slug;
+                    parentCategoryType = catRows[0].type || 'technology';
+                }
+            } catch (catErr) {
+                console.warn('[NewsletterService] Parent category lookup warning:', catErr.message);
+            }
+        }
+
         try {
             const BenchmarkService = require('./benchmarkService');
             if (BenchmarkService.isConfigured()) {
@@ -325,26 +366,39 @@ class NewsletterService {
                     interestType: normalizedInterestType,
                     interestValue: normalizedInterestValue,
                     source,
-                    contentTitle: source_page_title || ''
+                    contentTitle: source_page_title || '',
+                    contentType: content_type || '',
+                    targetUrl: resolvedTargetUrl,
+                    parentCategorySlug,
+                    parentCategoryName,
+                    parentCategoryType
                 });
                 if (syncRes && syncRes.success) {
                     benchmarkSynced = true;
-                    console.log(`[NewsletterService] ✅ Successfully synced subscriber ${normalizedEmail} to Benchmark List #${syncRes.listId}`);
+                    benchmarkPrimarySynced = Boolean(syncRes.primarySynced);
+                    console.log(`[NewsletterService] ✅ Synced ${normalizedEmail} to Benchmark List #${syncRes.listId}` +
+                        (syncRes.parentCategorySync?.success ? ` (+ parent category "${syncRes.parentCategorySync.category}" List #${syncRes.parentCategorySync.listId})` : ''));
                 }
             }
         } catch (bmErr) {
             console.warn('[NewsletterService] Benchmark sync warning (non-fatal):', bmErr.message);
         }
 
-        // 7b. Welcome Email Dispatch Logic (Flow A):
-        // - General Newsletter: Handled by Benchmark Welcome Automation on List #24359602.
-        // - Category / Topic Subscription: Handled by dynamic Category Welcome Email (with exact Category Name)!
-        // - Content Specific Subscription: Handled by dynamic Content Welcome Email (with exact Article Title)!
+        // 7b. Welcome Email Dispatch Logic:
+        // - General Newsletter: Benchmark List #24359602 when BENCHMARK_WELCOME_AUTOMATION_ACTIVE=true
+        // - Category / Topic Welcome: Benchmark per-category (or fallback) list when BENCHMARK_CATEGORY_EMAIL_ACTIVE=true & synced
+        // - Content-Specific Welcome: Benchmark Content list when BENCHMARK_CONTENT_EMAIL_ACTIVE=true & primary list synced
         const isBenchmarkWelcomeActive = String(process.env.BENCHMARK_WELCOME_AUTOMATION_ACTIVE || '').toLowerCase() === 'true';
-        const isGeneralNewsletter = (jobType === 'welcome_general');
+        const isBenchmarkCategoryActive = String(process.env.BENCHMARK_CATEGORY_EMAIL_ACTIVE || '').toLowerCase() === 'true';
+        const isBenchmarkContentActive = String(process.env.BENCHMARK_CONTENT_EMAIL_ACTIVE || '').toLowerCase() === 'true';
 
-        if (isBenchmarkWelcomeActive && isGeneralNewsletter) {
-            console.log(`[NewsletterService] ✅ General Newsletter: Benchmark Welcome Automation active for ${normalizedEmail}. Hostinger welcome queue skipped.`);
+        const skipHostingerWelcome =
+            (jobType === 'welcome_general' && isBenchmarkWelcomeActive) ||
+            (jobType === 'welcome_topic' && isBenchmarkCategoryActive && benchmarkPrimarySynced) ||
+            (jobType === 'welcome_content' && isBenchmarkContentActive && benchmarkPrimarySynced);
+
+        if (skipHostingerWelcome) {
+            console.log(`[NewsletterService] ✅ ${jobType} handled by Benchmark Automation for ${normalizedEmail}. Hostinger welcome queue skipped.`);
         } else {
             // Enqueue Category-Specific or Content-Specific Welcome Email
             await pool.query(
@@ -371,6 +425,35 @@ class NewsletterService {
         }
 
         const formattedTopic = formatTopicName(normalizedInterestValue);
+
+        // Send admin notification to info@tgstechinfo.com for new/reactivated/new-topic subscriptions (non-blocking)
+        setImmediate(() => {
+            const { sendAdminLeadAlert, escapeHtml } = require('../config/email');
+            const subTypeLabel = normalizedInterestType === 'general'
+                ? 'General Newsletter'
+                : `${formattedTopic} (${normalizedInterestType})`;
+            const safeSubEmail = escapeHtml(normalizedEmail);
+            sendAdminLeadAlert({
+                badge: wasReactivated ? 'Newsletter Reactivated' : 'New Newsletter Subscriber',
+                subject: `[TGS Lead] Newsletter (${subTypeLabel}): ${normalizedEmail}`,
+                headerTitle: wasReactivated ? 'Newsletter Subscription Reactivated' : 'New Newsletter Subscription',
+                headerSubtitle: 'Admin Subscriber Alert',
+                intro: 'A visitor just subscribed to the newsletter on <strong>TGS Tech Info</strong>.',
+                rows: [
+                    { label: 'Email', value: `<a href="mailto:${safeSubEmail}" style="color:#0284C7;text-decoration:underline;">${safeSubEmail}</a>`, raw: true },
+                    { label: 'Name', value: greetingName && greetingName !== 'there' ? greetingName : 'Not provided' },
+                    { label: 'Subscription Type', value: subTypeLabel },
+                    { label: 'Source', value: source },
+                    { label: 'Page Title', value: source_page_title || '' },
+                    { label: 'Page URL', value: source_page_url || '' },
+                    { label: 'Content Type', value: content_type || '' },
+                    { label: 'Subscribed At (IST)', value: currentIstTime }
+                ],
+                adminUrl: `${frontendUrl.includes('localhost') ? 'https://tgstechinfo.com' : frontendUrl}/admin`,
+                buttonText: 'View Subscribers'
+            }).catch(err => console.warn('[NewsletterService] Admin alert warning:', err.message));
+        });
+
         let successMessage = '';
         if (wasReactivated) {
             successMessage = 'Welcome back! Your newsletter subscription has been reactivated.';

@@ -5,7 +5,7 @@ const LoginHistory = require('../models/LoginHistory');
 const { hashPassword, comparePassword, generateToken, generateRefreshToken, generateCSRFToken, verifyToken } = require('../config/auth');
 const { parseUserAgent, generateSessionToken, generateRefreshToken: genRefreshToken, getClientIP } = require('../utils/deviceFingerprint');
 const { validationResult } = require('express-validator');
-const { sendEmail, sendTemplatedEmail, userRegistrationAdminTemplate } = require('../config/email');
+const { sendEmail, sendTemplatedEmail, getAdminAlertRecipients, userRegistrationAdminTemplate } = require('../config/email');
 const { notifyAdmins } = require('./notificationController');
 const logAudit = require('../utils/auditLogger');
 const { setAuthCookies, clearAuthCookies, getCookieOptions } = require('../utils/cookieOptions');
@@ -117,8 +117,7 @@ exports.register = async (req, res) => {
         try {
             const rawFrontend = process.env.SITE_URL || process.env.FRONTEND_URL || 'http://localhost:5173';
             const frontendUrl = rawFrontend.split(',')[0].trim();
-            const adminEmailConfig = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'info@tgstechinfo.com';
-            const adminRecipients = adminEmailConfig.split(',').map(e => e.trim()).filter(Boolean);
+            const adminRecipients = getAdminAlertRecipients();
 
             const adminEmailHtml = userRegistrationAdminTemplate(user, {
                 ip: ipAddress,
@@ -128,8 +127,8 @@ exports.register = async (req, res) => {
             });
 
             const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email;
-            for (const adminTo of adminRecipients) {
-                await sendEmail(adminTo, `🔔 New User Registration: ${userName} (${user.email})`, adminEmailHtml, { isTransactional: true });
+            if (adminRecipients.length > 0) {
+                await sendEmail(adminRecipients.join(', '), `New User Registration: ${userName} (${user.email})`, adminEmailHtml, { isTransactional: true });
             }
         } catch (adminEmailError) {
             console.error('[authController.register] Admin notification email error (non-fatal):', adminEmailError.message);

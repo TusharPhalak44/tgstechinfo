@@ -6,7 +6,7 @@ const DataRequest = require('../models/DataRequest');
 const ContactSubmission = require('../models/ContactSubmission');
 const Download = require('../models/Download');
 const { pool } = require('../config/database');
-const { sendEmail, accessGrantEmailTemplate, subscriptionEmailTemplate, renderCaseStudyEmail, sendTemplatedEmail, escapeHtml, extractNameFromEmail } = require('../config/email');
+const { sendEmail, sendAdminLeadAlert, getAdminAlertRecipients, accessGrantEmailTemplate, subscriptionEmailTemplate, renderCaseStudyEmail, sendTemplatedEmail, escapeHtml, extractNameFromEmail } = require('../config/email');
 const { getFrontendUrl } = require('../utils/urlHelper');
 const {
     BRAND,
@@ -1051,7 +1051,7 @@ exports.submitLandingPage = async (req, res) => {
             if (isEbook || isWhitepaper || isCaseStudy || Boolean(downloadUrl)) {
                 try {
                     const BenchmarkService = require('../services/benchmarkService');
-                    if (BenchmarkService.isConfigured() && process.env.BENCHMARK_LIST_ID_RESOURCES) {
+                    if (BenchmarkService.isConfigured() && BenchmarkService.resolveResourceListId(resourceTypeLabel)) {
                         const companyVal = normalizedExtraData.company || normalizedExtraData.company_name || extraData.company || extraData.company_name || '';
                         const jobTitleVal = normalizedExtraData.job_title || extraData.job_title || '';
                         const phoneVal = normalizedExtraData.phone || normalizedExtraData.contact || extraData.phone || extraData.contact || '';
@@ -1096,6 +1096,40 @@ exports.submitLandingPage = async (req, res) => {
                     console.error('[submitLandingPage] Email send exception:', emailError.message);
                 }
             }
+
+            // Send admin lead alert to info@tgstechinfo.com (non-blocking)
+            setImmediate(() => {
+                const companyVal = normalizedExtraData.company || normalizedExtraData.company_name || extraData.company || extraData.company_name || '';
+                const jobTitleVal = normalizedExtraData.job_title || extraData.job_title || '';
+                const phoneVal = normalizedExtraData.phone || normalizedExtraData.contact || extraData.phone || extraData.contact || '';
+                const countryVal = normalizedExtraData.country || extraData.country || '';
+                const siteUrl = resolveSiteUrl(getFrontendUrl());
+                const safeEmailVal = escapeHtml(emailValue);
+                const submittedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+                sendAdminLeadAlert({
+                    badge: `${resourceTypeLabel} Lead`,
+                    subject: `[TGS Lead] ${resourceTypeLabel}: ${contentTitle} - ${fullName === 'there' ? emailValue : fullName}`,
+                    headerTitle: `New ${resourceTypeLabel} Form Submission`,
+                    headerSubtitle: 'Admin Lead Alert',
+                    intro: `A visitor just submitted a <strong>${escapeHtml(resourceTypeLabel)}</strong> form on <strong>TGS Tech Info</strong>.`,
+                    rows: [
+                        { label: 'Resource Type', value: resourceTypeLabel },
+                        { label: 'Title', value: `<strong>${escapeHtml(contentTitle)}</strong>`, raw: true },
+                        { label: 'Name', value: fullName === 'there' ? 'Not provided' : fullName },
+                        { label: 'Email', value: `<a href="mailto:${safeEmailVal}" style="color:#0284C7;text-decoration:underline;">${safeEmailVal}</a>`, raw: true },
+                        { label: 'Company', value: companyVal },
+                        { label: 'Job Title', value: jobTitleVal },
+                        { label: 'Phone', value: phoneVal },
+                        { label: 'Country', value: countryVal },
+                        { label: 'PDF Link', value: downloadUrl ? `<a href="${escapeHtml(downloadUrl)}" target="_blank" style="color:#0284C7;text-decoration:underline;word-break:break-all;">${escapeHtml(downloadUrl)}</a>` : 'No PDF attached', raw: true },
+                        { label: 'User Mail Sent Via', value: benchmarkHandledEmail ? 'Benchmark Email Automation' : 'Hostinger SMTP' },
+                        { label: 'Submitted At (IST)', value: submittedAt }
+                    ],
+                    adminUrl: `${siteUrl}/admin`,
+                    buttonText: 'View Submissions'
+                }).catch(err => console.warn('[submitLandingPage] Admin alert warning:', err.message));
+            });
         }
 
         // Track download if PDF file exists
@@ -1967,8 +2001,35 @@ exports.submitContact = async (req, res) => {
         const frontendUrl = resolveSiteUrl(getFrontendUrl());
         const logoUrl = resolveEmailLogoUrl(frontendUrl);
 
-        // Send confirmation email to user (transactional)
+        // Sync Contact Us lead to Benchmark (if configured) so Benchmark sends the user confirmation email
+        let benchmarkHandledContact = false;
+        const isBenchmarkContactEmailActive = String(process.env.BENCHMARK_CONTACT_EMAIL_ACTIVE || '').toLowerCase() === 'true';
         try {
+            const BenchmarkService = require('../services/benchmarkService');
+            if (BenchmarkService.isConfigured() && (process.env.BENCHMARK_LIST_ID_CONTACT || '').trim()) {
+                const bmRes = await BenchmarkService.syncContactLead({
+                    email: email.trim().toLowerCase(),
+                    name: full_name,
+                    company: company || '',
+                    category: inquiry_category,
+                    subject,
+                    forceReAdd: true
+                });
+                if (bmRes && bmRes.success) {
+                    console.log(`[submitContact] ✅ Synced Contact Us lead ${email} to Benchmark List #${bmRes.listId} (reAdded: ${bmRes.reAdded})`);
+                    if (isBenchmarkContactEmailActive) {
+                        benchmarkHandledContact = true;
+                    }
+                } else if (bmRes && !bmRes.skipped) {
+                    console.warn(`[submitContact] Benchmark sync failed for ${email}, falling back to SMTP:`, bmRes.error);
+                }
+            }
+        } catch (bmErr) {
+            console.warn('[submitContact] Benchmark sync exception, falling back to SMTP:', bmErr.message);
+        }
+
+        // Send confirmation email to user (transactional) if Benchmark did not handle it
+        if (!benchmarkHandledContact) try {
             const userBodyHtml = `
               <p style="margin:0 0 14px 0;font-family:${BRAND.fontStack};font-size:16px;line-height:1.5;color:${BRAND.slate900};">Dear <strong>${safeFullName}</strong>,</p>
               <p style="margin:0 0 18px 0;font-family:${BRAND.fontStack};font-size:14.5px;line-height:1.6;color:${BRAND.slate600};">We have received your message and our team is already reviewing your inquiry. You can expect a response from one of our specialists within <strong>24 to 48 business hours</strong>.</p>
@@ -2051,10 +2112,9 @@ exports.submitContact = async (req, res) => {
                     note: 'Sent automatically from the TGS Tech Info Publishing Platform.'
                 }
             });
-            const adminEmailsConfig = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'info@tgstechinfo.com';
-            const adminRecipients = adminEmailsConfig.split(',').map(e => e.trim()).filter(Boolean);
-            for (const adminTo of adminRecipients) {
-                await sendEmail(adminTo, `[Inquiry Alert] ${full_name}: ${subject}`, adminEmailHtml, { isTransactional: true });
+            const adminRecipients = getAdminAlertRecipients();
+            if (adminRecipients.length > 0) {
+                await sendEmail(adminRecipients.join(', '), `[Inquiry Alert] ${full_name}: ${subject}`, adminEmailHtml, { isTransactional: true });
             }
         } catch (e) {
             console.warn('[submitContact] Admin notification email failed:', e.message);
@@ -2260,7 +2320,7 @@ exports.submitCaseStudyGate = async (req, res) => {
         const isBenchmarkResourceEmailActive = String(process.env.BENCHMARK_RESOURCE_EMAIL_ACTIVE || '').toLowerCase() === 'true';
         try {
             const BenchmarkService = require('../services/benchmarkService');
-            if (BenchmarkService.isConfigured() && process.env.BENCHMARK_LIST_ID_RESOURCES) {
+            if (BenchmarkService.isConfigured() && BenchmarkService.resolveResourceListId('Case Study')) {
                 const bmRes = await BenchmarkService.syncResourceLead({
                     email: email.trim().toLowerCase(),
                     name,
@@ -2311,6 +2371,30 @@ exports.submitCaseStudyGate = async (req, res) => {
                 console.warn('Case study email failed (non-fatal):', emailErr.message);
             }
         }
+
+        // Send admin lead alert to info@tgstechinfo.com (non-blocking)
+        setImmediate(() => {
+            const cleanLeadEmail = email.trim().toLowerCase();
+            const safeLeadEmail = escapeHtml(cleanLeadEmail);
+            sendAdminLeadAlert({
+                badge: 'Case Study Lead',
+                subject: `[TGS Lead] Case Study: ${caseStudy.title} - ${name}`,
+                headerTitle: 'New Case Study Download',
+                headerSubtitle: 'Admin Lead Alert',
+                intro: 'A visitor just submitted the <strong>Case Study</strong> download form on <strong>TGS Tech Info</strong>.',
+                rows: [
+                    { label: 'Case Study', value: `<strong>${escapeHtml(caseStudy.title)}</strong>`, raw: true },
+                    { label: 'Name', value: name },
+                    { label: 'Email', value: `<a href="mailto:${safeLeadEmail}" style="color:#0284C7;text-decoration:underline;">${safeLeadEmail}</a>`, raw: true },
+                    { label: 'Contact', value: fullContact },
+                    { label: 'PDF Link', value: downloadUrl ? `<a href="${escapeHtml(downloadUrl)}" target="_blank" style="color:#0284C7;text-decoration:underline;word-break:break-all;">${escapeHtml(downloadUrl)}</a>` : 'N/A', raw: true },
+                    { label: 'User Mail Sent Via', value: benchmarkHandledCaseStudy ? 'Benchmark Email Automation' : 'Hostinger SMTP' },
+                    { label: 'Submitted At (IST)', value: currentIstTime }
+                ],
+                adminUrl: `${frontendUrl}/admin`,
+                buttonText: 'View Case Study Leads'
+            }).catch(err => console.warn('[submitCaseStudyGate] Admin alert warning:', err.message));
+        });
 
         res.json({
             message: 'Access granted.',
@@ -2432,6 +2516,30 @@ exports.registerWebinar = async (req, res) => {
         } catch (emailErr) {
             console.warn('[registerWebinar] Email send skipped/failed:', emailErr.message);
         }
+
+        // Send admin alert to info@tgstechinfo.com (non-blocking)
+        setImmediate(() => {
+            const safeAttendeeEmail = escapeHtml(attendeeEmail);
+            sendAdminLeadAlert({
+                badge: 'Webinar Registration',
+                subject: `[TGS Lead] Webinar: ${rawWebinarTitle} - ${first_name.trim()} ${last_name.trim()}`,
+                headerTitle: 'New Webinar Registration',
+                headerSubtitle: 'Admin Registration Alert',
+                intro: 'A visitor just registered for a live webinar on <strong>TGS Tech Info</strong>.',
+                rows: [
+                    { label: 'Webinar', value: `<strong>${webinarTitle}</strong>`, raw: true },
+                    { label: 'Attendee Name', value: `${first_name.trim()} ${last_name.trim()}`.trim() },
+                    { label: 'Email', value: `<a href="mailto:${safeAttendeeEmail}" style="color:#0284C7;text-decoration:underline;">${safeAttendeeEmail}</a>`, raw: true },
+                    { label: 'Job Title', value: job_title ? job_title.trim() : '' },
+                    { label: 'Company', value: company_name ? company_name.trim() : '' },
+                    { label: 'Contact Number', value: contact_number ? contact_number.trim() : '' },
+                    { label: 'Webinar Date', value: webinarDateStr },
+                    { label: 'Registered At (IST)', value: registeredAt }
+                ],
+                adminUrl: `${siteUrl}/admin`,
+                buttonText: 'View Registrations'
+            }).catch(err => console.warn('[registerWebinar] Admin alert warning:', err.message));
+        });
 
         res.json({
             success: true,

@@ -1090,10 +1090,122 @@ const sendTemplatedEmail = async (templateType, to, variables = {}, options = {}
     }
 };
 
+/**
+ * Resolve deduplicated list of admin alert recipients.
+ * Always reads ADMIN_EMAILS / ADMIN_EMAIL (comma-separated) with default team recipients.
+ */
+const DEFAULT_ADMIN_ALERT_RECIPIENTS = [
+    'info@tgstechinfo.com',
+    'wasim.a@tarajglobal.com',
+    'hanmant.dhotre@tarajglobal.com',
+    'tushar@tarajglobal.com'
+];
+
+const getAdminAlertRecipients = () => {
+    const raw = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || DEFAULT_ADMIN_ALERT_RECIPIENTS.join(',');
+    const seen = new Set();
+    const out = [];
+    for (const part of String(raw).split(',')) {
+        const cleaned = part.trim();
+        const key = cleaned.toLowerCase();
+        if (cleaned && cleaned.includes('@') && !seen.has(key)) {
+            seen.add(key);
+            out.push(cleaned);
+        }
+    }
+    if (out.length === 0) {
+        return [...DEFAULT_ADMIN_ALERT_RECIPIENTS];
+    }
+    return out;
+};
+
+/**
+ * Send a standardized bulletproof admin lead/submission alert email to ADMIN_EMAILS
+ * (default: info@tgstechinfo.com, wasim.a@tarajglobal.com, hanmant.dhotre@tarajglobal.com, tushar@tarajglobal.com).
+ * Uses a single SMTP dispatch with comma-separated recipients to conserve Hostinger quota.
+ * Non-blocking and safe: never throws to callers.
+ */
+const sendAdminLeadAlert = async ({
+    badge = 'New Submission',
+    subject = 'New Website Submission',
+    headerTitle = 'New Submission Alert',
+    headerSubtitle = 'Admin Lead Notification',
+    intro = 'A new submission was received on <strong>TGS Tech Info</strong>. Details are below:',
+    rows = [],
+    message = null,
+    adminUrl = null,
+    buttonText = 'Open Admin Panel'
+} = {}) => {
+    try {
+        if (String(process.env.ADMIN_FORM_ALERTS_ENABLED || 'true').toLowerCase() === 'false') {
+            return { skipped: true, reason: 'admin_alerts_disabled' };
+        }
+
+        const recipients = getAdminAlertRecipients();
+        if (recipients.length === 0) {
+            return { skipped: true, reason: 'no_admin_recipients' };
+        }
+
+        const siteUrl = resolveSiteUrl(getPublicUrl());
+        const logoUrl = resolveEmailLogoUrl(siteUrl);
+        const safeAdminUrl = adminUrl ? adminUrl : `${siteUrl}/admin`;
+        const validRows = (Array.isArray(rows) ? rows : []).filter(r => r && r.value !== undefined && r.value !== null && String(r.value).trim() !== '');
+
+        const messageBox = message
+            ? emailInfoBox({
+                  html: `<p style="margin:0 0 6px 0;font-family:${BRAND.fontStack};font-size:12px;font-weight:bold;text-transform:uppercase;color:${BRAND.slate500};">Additional Details</p>
+                         <p style="margin:0;font-family:${BRAND.fontStack};font-size:14px;line-height:1.6;color:${BRAND.slate900};">${escapeHtml(message).replace(/\n/g, '<br />')}</p>`,
+                  bgColor: BRAND.slate50,
+                  borderColor: BRAND.slate200,
+                  accentColor: BRAND.blue
+              })
+            : '';
+
+        const bodyHtml = `
+          ${emailBadge({ text: escapeHtml(badge), bgColor: '#EFF6FF', textColor: '#1D4ED8', borderColor: '#BFDBFE' })}
+          <p style="margin:0 0 16px 0;font-family:${BRAND.fontStack};font-size:15px;line-height:1.6;color:${BRAND.slate700};">${intro}</p>
+          ${emailDetailsTable({ rows: validRows })}
+          ${messageBox}
+          ${emailButton({
+              href: safeAdminUrl,
+              text: buttonText,
+              bgColor: BRAND.orange,
+              borderColor: BRAND.orangeDark,
+              width: 220,
+              marginTop: 14,
+              marginBottom: 8
+          })}`;
+
+        const html = buildEmailShell({
+            title: subject,
+            preheader: subject,
+            headerTitle,
+            headerSubtitle,
+            headerBgColor: BRAND.navy,
+            bodyHtml,
+            siteUrl,
+            logoUrl,
+            footerOptions: {
+                siteUrl,
+                note: 'Automated admin alert from <a href="' + escapeHtml(siteUrl) + '" target="_blank" style="color:' + BRAND.blue + ';text-decoration:underline;">tgstechinfo.com</a>.'
+            }
+        });
+
+        const toList = recipients.join(', ');
+        const res = await sendEmail(toList, subject, html, { isTransactional: true });
+        return { success: Boolean(res?.success), recipients, reason: res?.reason || res?.error || null };
+    } catch (err) {
+        console.warn('[sendAdminLeadAlert] Failed (non-fatal):', err.message);
+        return { success: false, error: err.message };
+    }
+};
+
 module.exports = {
     LOGO_CID,
     sendEmail,
     sendTemplatedEmail,
+    getAdminAlertRecipients,
+    sendAdminLeadAlert,
     extractNameFromEmail,
     getWebsiteLogoData,
     accessGrantEmailTemplate,

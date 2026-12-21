@@ -3,6 +3,49 @@
  */
 const dns = require('dns').promises;
 
+// Public DNS fallback resolver (bypasses split-horizon/internal AD DNS such as office LAN zones)
+const publicDnsResolver = new dns.Resolver();
+publicDnsResolver.setServers(['8.8.8.8', '1.1.1.1', '9.9.9.9']);
+
+function withTimeout(promise, ms = 3000) {
+    return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+            setTimeout(() => reject(Object.assign(new Error('DNS timeout'), { code: 'ETIMEOUT' })), ms)
+        )
+    ]);
+}
+
+async function resolveMxWithFallback(domain) {
+    // 1. Try system DNS first
+    let systemErr = null;
+    try {
+        const mxRecords = await withTimeout(dns.resolveMx(domain), 2500);
+        if (Array.isArray(mxRecords) && mxRecords.length > 0) {
+            return { found: true, records: mxRecords, source: 'system' };
+        }
+    } catch (err) {
+        systemErr = err;
+    }
+
+    // 2. Fallback to public DNS (handles split-horizon/internal AD DNS like tarajglobal.com
+    //    returning ENODATA locally while valid MX records exist publicly on Hostinger/Google/M365)
+    try {
+        const publicMxRecords = await withTimeout(publicDnsResolver.resolveMx(domain), 3500);
+        if (Array.isArray(publicMxRecords) && publicMxRecords.length > 0) {
+            return { found: true, records: publicMxRecords, source: 'public' };
+        }
+        return { found: false, definitive: true, code: 'ENODATA' };
+    } catch (pubErr) {
+        const errToCheck = pubErr || systemErr;
+        if (errToCheck && (errToCheck.code === 'ENOTFOUND' || errToCheck.code === 'ENODATA')) {
+            return { found: false, definitive: true, code: errToCheck.code };
+        }
+        // Transient network / firewall / SERVFAIL / timeout -> fail open instead of blocking real users
+        return { found: false, definitive: false, code: errToCheck?.code || 'UNKNOWN', error: errToCheck?.message };
+    }
+}
+
 const DISPOSABLE_OR_FAKE_DOMAINS = new Set([
     'mailinator.com', '10minutemail.com', 'tempmail.com', 'guerrillamail.com',
     'throwawaymail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com',
@@ -172,29 +215,17 @@ async function verifyDeliverableEmail(email) {
         };
     }
 
-    try {
-        const mxPromise = dns.resolveMx(domain);
-        const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(Object.assign(new Error('DNS timeout'), { code: 'ETIMEOUT' })), 3000)
-        );
-        const mxRecords = await Promise.race([mxPromise, timeoutPromise]);
-        if (!Array.isArray(mxRecords) || mxRecords.length === 0) {
-            return {
-                valid: false,
-                domain,
-                error: `The email domain "${domain}" cannot receive emails. Please enter a valid email address.`
-            };
-        }
-    } catch (dnsErr) {
-        if (dnsErr && (dnsErr.code === 'ENOTFOUND' || dnsErr.code === 'ENODATA' || dnsErr.code === 'ESERVFAIL')) {
+    const mxCheck = await resolveMxWithFallback(domain);
+    if (!mxCheck.found) {
+        if (mxCheck.definitive) {
             return {
                 valid: false,
                 domain,
                 error: `The email domain "${domain}" does not exist or cannot receive emails. Please check your email address.`
             };
         }
-        // On transient network/DNS timeout, fall back to syntax + domain checks
-        console.warn(`[verifyDeliverableEmail] DNS check skipped for ${domain}:`, dnsErr.code || dnsErr.message);
+        // On transient network/DNS timeout or resolver restriction, fall back to syntax + domain checks
+        console.warn(`[verifyDeliverableEmail] DNS check skipped for ${domain}:`, mxCheck.code || mxCheck.error);
     }
 
     return { valid: true, domain };

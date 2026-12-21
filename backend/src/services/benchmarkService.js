@@ -164,14 +164,52 @@ class BenchmarkService {
     }
 
     /**
-     * Determine destination List ID based on subscription type
-     * Flow A: General Newsletter routes to Benchmark General Welcome List.
-     * Category and Content subscriptions only route to Benchmark if separate dedicated lists are defined,
-     * preventing Benchmark's generic welcome automation from mistakenly firing on Category subscribers.
+     * Normalize a category slug/name into a clean env-key suffix.
+     * Example: "cloud-computing" -> "CLOUD_COMPUTING", "HRTech" -> "HRTECH"
+     */
+    static normalizeCategoryEnvSuffix(slugOrName = '') {
+        return String(slugOrName || '')
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+    }
+
+    /**
+     * Resolve a dedicated per-category Benchmark List ID.
+     * Checks:
+     * 1. BENCHMARK_LIST_ID_CAT_<SLUG> (e.g. BENCHMARK_LIST_ID_CAT_FINTECH)
+     * 2. BENCHMARK_CATEGORY_LIST_IDS JSON map (optional, keyed by slugified category)
+     * 3. Fallback BENCHMARK_LIST_ID_CATEGORY
+     */
+    static resolveCategoryListId(slugOrName = '') {
+        const suffix = this.normalizeCategoryEnvSuffix(slugOrName);
+        if (suffix) {
+            const direct = (process.env[`BENCHMARK_LIST_ID_CAT_${suffix}`] || '').trim();
+            if (direct) return direct;
+        }
+
+        const rawJson = (process.env.BENCHMARK_CATEGORY_LIST_IDS || '').trim();
+        if (rawJson && suffix) {
+            try {
+                const map = JSON.parse(rawJson);
+                const slugKey = String(slugOrName || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                const mapped = map[slugKey] || map[String(slugOrName || '').toLowerCase().trim()] || map[suffix];
+                if (mapped) return String(mapped).trim();
+            } catch (_) {}
+        }
+
+        return (process.env.BENCHMARK_LIST_ID_CATEGORY || '').trim() || null;
+    }
+
+    /**
+     * Determine destination List ID based on subscription type.
+     * - General Newsletter -> BENCHMARK_LIST_ID_GENERAL (#24359602)
+     * - Category / Topic   -> per-category list ID (BENCHMARK_LIST_ID_CAT_<SLUG>) or BENCHMARK_LIST_ID_CATEGORY
+     * - Content Detail     -> BENCHMARK_LIST_ID_CONTENT
      */
     static resolveListId({ interestType, interestValue, source }) {
         const generalListId = (process.env.BENCHMARK_LIST_ID_GENERAL || process.env.BENCHMARK_LIST_ID || '').trim();
-        const categoryListId = (process.env.BENCHMARK_LIST_ID_CATEGORY || '').trim();
         const contentListId = (process.env.BENCHMARK_LIST_ID_CONTENT || '').trim();
 
         if (interestType === 'content' || source === 'content_detail') {
@@ -179,7 +217,7 @@ class BenchmarkService {
         }
 
         if (interestType === 'technology' || interestType === 'industry' || interestType === 'category' || interestType === 'tag') {
-            return categoryListId || null;
+            return this.resolveCategoryListId(interestValue);
         }
 
         return generalListId;
@@ -187,18 +225,32 @@ class BenchmarkService {
 
     /**
      * High-level sync helper for website subscriptions
-     * Safely pushes the subscriber to Benchmark without crashing the caller
+     * Safely pushes the subscriber to Benchmark without crashing the caller.
+     * For content_detail subscriptions, also syncs to the article's parent category list
+     * (if configured) so the subscriber receives daily category RSS alerts and separate
+     * welcomes when subscribing to articles in different categories.
+     *
+     * Field mapping (verified against TGS Benchmark starter CSV imports):
+     * - Field18 (Notes)   = Topic Name (Category) or Content Title (Content)
+     * - Field21 (Extra 3) = Topic Type (e.g. Technology Track) or Content Type (e.g. Blog)
+     * - Field22 (Extra 4) = Topic Hub URL or Content Page URL
      */
-    static async syncSubscriber({ email, name, interestType = 'general', interestValue = 'all', source = 'homepage', contentTitle = '' }) {
+    static async syncSubscriber({
+        email,
+        name,
+        interestType = 'general',
+        interestValue = 'all',
+        source = 'homepage',
+        contentTitle = '',
+        contentType = '',
+        targetUrl = '',
+        parentCategorySlug = '',
+        parentCategoryName = '',
+        parentCategoryType = ''
+    }) {
         if (!this.isConfigured()) {
             console.log('[BenchmarkService] Benchmark sync skipped: API key not configured.');
             return { success: false, skipped: true, reason: 'not_configured' };
-        }
-
-        const targetListId = this.resolveListId({ interestType, interestValue, source });
-        if (!targetListId) {
-            console.warn('[BenchmarkService] Benchmark sync skipped: No target List ID defined in environment.');
-            return { success: false, skipped: true, reason: 'no_list_id_defined' };
         }
 
         // Parse Name into First and Last Name
@@ -210,6 +262,11 @@ class BenchmarkService {
             lastName = parts.slice(1).join(' ') || '';
         }
 
+        const siteBase = String(process.env.SITE_URL || 'https://tgstechinfo.com').replace(/\/+$/, '');
+        const resolvedUrl = String(targetUrl || siteBase).trim();
+
+        const targetListId = this.resolveListId({ interestType, interestValue, source });
+
         // Prepare Category / Content dynamic name for Benchmark Field18 ("Notes")
         let topicDisplay = 'Enterprise Technology';
         if (contentTitle && contentTitle.trim()) {
@@ -218,23 +275,149 @@ class BenchmarkService {
             topicDisplay = interestValue.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
         }
 
+        // Prepare Field21 ("Extra 3") = Topic Type or Content Type
+        let typeDisplay = 'Newsletter';
+        if (source === 'content_detail' || interestType === 'content') {
+            typeDisplay = String(contentType || 'Article').trim();
+        } else if (interestType === 'industry') {
+            typeDisplay = 'Industry Vertical';
+        } else if (interestType === 'technology' || interestType === 'category' || interestType === 'tag') {
+            typeDisplay = 'Technology Track';
+        }
+
         const customFields = {
-            Field18: topicDisplay
+            Field18: topicDisplay,
+            Field21: typeDisplay,
+            Field22: resolvedUrl
         };
 
-        const syncResult = await this.addContactToList({
-            listId: targetListId,
-            email,
-            firstName,
-            lastName,
-            customFields
-        });
+        let primaryRes = { success: false, skipped: true, reason: 'no_list_id_defined' };
+        if (targetListId) {
+            primaryRes = await this.addContactToList({
+                listId: targetListId,
+                email,
+                firstName,
+                lastName,
+                customFields
+            });
+        } else {
+            console.warn(`[BenchmarkService] Benchmark primary sync skipped: No target List ID for type="${interestType}", value="${interestValue}", source="${source}".`);
+        }
 
+        // Secondary sync: for article/content subscriptions, also add subscriber to the parent Category list
+        // so they receive daily category RSS alerts and separate category welcomes across different categories.
+        let parentCategorySync = null;
+        if ((source === 'content_detail' || interestType === 'content') && (parentCategorySlug || parentCategoryName)) {
+            const parentKey = parentCategorySlug || parentCategoryName;
+            const parentListId = this.resolveCategoryListId(parentKey);
+            if (parentListId && parentListId !== targetListId) {
+                const parentDisplay = (parentCategoryName || parentKey)
+                    .replace(/[-_]+/g, ' ')
+                    .replace(/\b\w/g, c => c.toUpperCase());
+                const parentTypeLabel = parentCategoryType === 'industry' ? 'Industry Vertical' : 'Technology Track';
+                const cleanParentSlug = String(parentCategorySlug || parentCategoryName)
+                    .toLowerCase()
+                    .trim()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '');
+                const parentHubUrl = parentCategoryType === 'industry'
+                    ? `${siteBase}/industry/${cleanParentSlug}`
+                    : `${siteBase}/category/${cleanParentSlug}`;
+
+                parentCategorySync = await this.addContactToList({
+                    listId: parentListId,
+                    email,
+                    firstName,
+                    lastName,
+                    customFields: {
+                        Field18: parentDisplay,
+                        Field21: parentTypeLabel,
+                        Field22: parentHubUrl
+                    }
+                });
+                parentCategorySync.listId = parentListId;
+                parentCategorySync.category = parentDisplay;
+            }
+        }
+
+        const anySuccess = Boolean(primaryRes.success || (parentCategorySync && parentCategorySync.success));
         return {
-            ...syncResult,
-            listId: targetListId,
-            topicDisplay
+            ...primaryRes,
+            success: anySuccess,
+            primarySynced: Boolean(primaryRes.success),
+            parentCategorySync,
+            listId: targetListId || (parentCategorySync && parentCategorySync.listId) || null,
+            topicDisplay,
+            typeDisplay,
+            targetUrl: resolvedUrl
         };
+    }
+
+    /**
+     * Create a Benchmark Broadcast Email Campaign draft for a newly published content item.
+     * Broadcast campaigns send to EVERY subscriber on the list every time (unlike Automation Lite
+     * SIGNUP triggers which only fire once per email per list).
+     * Note: Benchmark REST API v3 creates the campaign draft; final send/schedule may require
+     * dashboard confirmation depending on account anti-spam/compliance permissions.
+     */
+    static async createContentAlertCampaign({
+        subject,
+        campaignName = '',
+        htmlContent = '',
+        listId = '',
+        fromName = 'TGS Tech Info',
+        fromEmail = '',
+        replyEmail = ''
+    }) {
+        if (!this.isConfigured()) {
+            return { success: false, skipped: true, reason: 'not_configured' };
+        }
+
+        const targetListId = String(
+            listId ||
+            process.env.BENCHMARK_LIST_ID_CONTENT_ALERTS ||
+            process.env.BENCHMARK_LIST_ID_GENERAL ||
+            ''
+        ).trim();
+
+        if (!targetListId) {
+            return { success: false, skipped: true, reason: 'no_content_alert_list_id' };
+        }
+
+        const senderEmail = String(fromEmail || process.env.EMAIL_FROM || 'info@tgstechinfo.com').trim();
+        const safeName = String(campaignName || subject || `TGS Alert ${new Date().toISOString().slice(0, 10)}`).trim().slice(0, 95);
+
+        const payload = {
+            Detail: {
+                Name: safeName,
+                Subject: String(subject || safeName).trim().slice(0, 150),
+                FromName: String(fromName || 'TGS Tech Info').trim(),
+                FromEmail: senderEmail,
+                ReplyEmail: String(replyEmail || senderEmail).trim(),
+                EmailType: 'HTML',
+                TemplateCode: htmlContent,
+                ContactLists: [{ ID: targetListId, IsSegment: '0' }]
+            }
+        };
+
+        try {
+            console.log(`[BenchmarkService] Creating Broadcast Campaign "${safeName}" for List #${targetListId}...`);
+            const result = await this.makeRequest('/Emails/', 'POST', payload);
+            const emailId = result?.data?.Response?.Data?.ID || result?.data?.Response?.Data?.id;
+            const isStatusSuccess = String(result?.data?.Response?.Status) === '1';
+
+            if (result.success && (isStatusSuccess || emailId)) {
+                console.log(`[BenchmarkService] ✅ Created Benchmark Campaign draft #${emailId || 'unknown'} for List #${targetListId}.`);
+                return { success: true, emailId, listId: targetListId, details: result.data };
+            }
+
+            const errMsg = result?.data?.Response?.Errors?.[0]?.Message || result.error || 'Failed to create campaign';
+            console.warn('[BenchmarkService] ⚠️ Create campaign warning:', errMsg);
+            return { success: false, error: errMsg, details: result.data };
+        } catch (err) {
+            console.error('[BenchmarkService] createContentAlertCampaign error:', err.message);
+            return { success: false, error: err.message };
+        }
     }
 
     /**
@@ -317,16 +500,43 @@ class BenchmarkService {
     }
 
     /**
-     * Sync an eBook / Whitepaper / Case Study lead to Benchmark "TGS Resource Downloads" list.
-     * Supports Delete + Re-Add on the trigger list so Benchmark re-fires the Automation email
-     * when the same email downloads a second/different PDF.
+     * Resolve destination Benchmark List ID for a gated resource download.
+     * Routes each resource type to its own dedicated list so the same email
+     * can receive 1 eBook + 1 Whitepaper + 1 Case Study from Benchmark Automation Lite.
+     * Falls back to BENCHMARK_LIST_ID_RESOURCES if a type-specific list ID is unset.
+     */
+    static resolveResourceListId(resourceType = '') {
+        const normalized = String(resourceType || '').trim().toLowerCase().replace(/[-_]+/g, ' ');
+        const fallbackListId = (process.env.BENCHMARK_LIST_ID_RESOURCES || '').trim();
+
+        if (normalized.includes('ebook') || normalized.includes('e book')) {
+            return (process.env.BENCHMARK_LIST_ID_EBOOK || '').trim() || fallbackListId;
+        }
+        if (normalized.includes('whitepaper') || normalized.includes('white paper')) {
+            return (process.env.BENCHMARK_LIST_ID_WHITEPAPER || '').trim() || fallbackListId;
+        }
+        if (normalized.includes('case study') || normalized.includes('casestudy')) {
+            return (process.env.BENCHMARK_LIST_ID_CASE_STUDY || '').trim() || fallbackListId;
+        }
+
+        return fallbackListId;
+    }
+
+    /**
+     * Sync an eBook / Whitepaper / Case Study lead to its dedicated Benchmark list.
+     * Supports Delete + Re-Add on the trigger list so Benchmark can attempt to re-fire
+     * the Automation email on repeat requests (note: Benchmark Automation Lite SIGNUP
+     * triggers may still only send once per email per list).
      *
      * Environment variables (all optional except API key & list ID):
-     * - BENCHMARK_LIST_ID_RESOURCES          (trigger list ID, e.g. "TGS Resource Downloads")
+     * - BENCHMARK_LIST_ID_EBOOK              (dedicated eBook trigger list ID)
+     * - BENCHMARK_LIST_ID_WHITEPAPER         (dedicated Whitepaper trigger list ID)
+     * - BENCHMARK_LIST_ID_CASE_STUDY         (dedicated Case Study trigger list ID)
+     * - BENCHMARK_LIST_ID_RESOURCES          (fallback trigger list ID)
      * - BENCHMARK_LIST_ID_RESOURCES_ARCHIVE  (optional master archive list, never deleted from)
-     * - BENCHMARK_FIELD_RESOURCE_TITLE       (default: Field18)
-     * - BENCHMARK_FIELD_PDF_URL              (default: Field19)
-     * - BENCHMARK_FIELD_RESOURCE_TYPE        (default: Field20)
+     * - BENCHMARK_FIELD_RESOURCE_TITLE       (default: Field18 - Notes)
+     * - BENCHMARK_FIELD_PDF_URL              (default: Field21 - Extra 3)
+     * - BENCHMARK_FIELD_RESOURCE_TYPE        (default: Field22 - Extra 4)
      */
     static async syncResourceLead({
         email,
@@ -344,9 +554,9 @@ class BenchmarkService {
             return { success: false, skipped: true, reason: 'not_configured' };
         }
 
-        const triggerListId = (process.env.BENCHMARK_LIST_ID_RESOURCES || '').trim();
+        const triggerListId = this.resolveResourceListId(resourceType);
         if (!triggerListId) {
-            console.warn('[BenchmarkService] Resource lead sync skipped: BENCHMARK_LIST_ID_RESOURCES not configured.');
+            console.warn(`[BenchmarkService] Resource lead sync skipped: No Benchmark list ID configured for "${resourceType}".`);
             return { success: false, skipped: true, reason: 'no_resource_list_id' };
         }
 
@@ -416,6 +626,90 @@ class BenchmarkService {
             reAdded,
             resourceType,
             mappedFields: { titleField, urlField, typeField }
+        };
+    }
+
+    /**
+     * Sync a Contact Us inquiry to the dedicated Benchmark Contact Us list.
+     * Field mapping (verified against TGS Benchmark starter CSV imports):
+     * - Field18 (Notes)   = Inquiry Subject
+     * - Field21 (Extra 3) = Inquiry Category
+     * - Field22 (Extra 4) = Company (or 'N/A')
+     * - Field9  (Company Name) = Company
+     *
+     * Environment variables:
+     * - BENCHMARK_LIST_ID_CONTACT         (dedicated Contact Us list ID)
+     * - BENCHMARK_CONTACT_EMAIL_ACTIVE    (set to true once Automation is active)
+     */
+    static async syncContactLead({
+        email,
+        name = '',
+        company = '',
+        category = 'general',
+        subject = '',
+        forceReAdd = true
+    }) {
+        if (!this.isConfigured()) {
+            console.log('[BenchmarkService] Contact lead sync skipped: API key not configured.');
+            return { success: false, skipped: true, reason: 'not_configured' };
+        }
+
+        const triggerListId = (process.env.BENCHMARK_LIST_ID_CONTACT || '').trim();
+        if (!triggerListId) {
+            console.warn('[BenchmarkService] Contact lead sync skipped: BENCHMARK_LIST_ID_CONTACT not configured.');
+            return { success: false, skipped: true, reason: 'no_contact_list_id' };
+        }
+
+        if (!email || !email.includes('@')) {
+            return { success: false, skipped: true, reason: 'invalid_email' };
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+        let firstName = '';
+        let lastName = '';
+        if (name && typeof name === 'string') {
+            const parts = name.trim().split(/\s+/);
+            firstName = parts[0] || '';
+            lastName = parts.slice(1).join(' ') || '';
+        }
+
+        const companyDisplay = String(company || '').trim() || 'N/A';
+        const categoryDisplay = String(category || 'general').trim().replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        const subjectDisplay = String(subject || 'Website Inquiry').trim();
+
+        const customFields = {
+            Field18: subjectDisplay,
+            Field21: categoryDisplay,
+            Field22: companyDisplay
+        };
+        if (companyDisplay !== 'N/A') {
+            customFields.Field9 = companyDisplay;
+        }
+
+        let reAdded = false;
+        if (forceReAdd) {
+            const existing = await this.findContactInList(triggerListId, cleanEmail);
+            if (existing && existing.id) {
+                const delRes = await this.deleteContactFromList(triggerListId, existing.id);
+                if (delRes.success) {
+                    reAdded = true;
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                }
+            }
+        }
+
+        const addRes = await this.addContactToList({
+            listId: triggerListId,
+            email: cleanEmail,
+            firstName,
+            lastName,
+            customFields
+        });
+
+        return {
+            ...addRes,
+            listId: triggerListId,
+            reAdded
         };
     }
 }

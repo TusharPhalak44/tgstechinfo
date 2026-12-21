@@ -203,7 +203,52 @@ class ContentNotificationService {
 
             // 6. Enqueue Email Notifications with Strict Database Uniqueness
             const frontendUrl = getFrontendUrl();
+            const siteBaseUrl = String(process.env.SITE_URL || frontendUrl || 'https://tgstechinfo.com').replace(/\/+$/, '');
             const currentIstTime = getNowInIST();
+
+            // Optional: create a ready-to-send Benchmark Broadcast Campaign draft for New Content Alerts
+            const benchmarkAlertsEnabled = String(process.env.BENCHMARK_CONTENT_ALERTS_ENABLED || '').toLowerCase() === 'true';
+            const skipHostingerAlerts = String(process.env.BENCHMARK_SKIP_HOSTINGER_CONTENT_ALERTS || '').toLowerCase() === 'true';
+            let benchmarkCampaignId = null;
+
+            if (benchmarkAlertsEnabled) {
+                try {
+                    const BenchmarkService = require('./benchmarkService');
+                    if (BenchmarkService.isConfigured()) {
+                        const broadcastHtml = renderContentNotificationEmail({
+                            subscriberName: 'Reader',
+                            content,
+                            matchedReason: 'your TGS Tech Info newsletter subscription',
+                            frontendUrl: siteBaseUrl,
+                            unsubscribeUrl: '[UnsubscribeURL]',
+                            preferencesUrl: siteBaseUrl
+                        });
+                        const bmSubject = `New ${content.content_type_name || 'Tech'} Insights: ${content.title}`;
+                        const bmCampaignRes = await BenchmarkService.createContentAlertCampaign({
+                            subject: bmSubject,
+                            campaignName: `TGS Alert - ${content.title}`.slice(0, 95),
+                            htmlContent: broadcastHtml
+                        });
+                        if (bmCampaignRes && bmCampaignRes.success) {
+                            benchmarkCampaignId = bmCampaignRes.emailId || 'created';
+                            console.log(`[ContentNotification] ✅ Benchmark Broadcast draft created (#${benchmarkCampaignId}) for "${content.title}".`);
+                        } else if (bmCampaignRes && !bmCampaignRes.skipped) {
+                            console.warn('[ContentNotification] Benchmark campaign draft warning:', bmCampaignRes.error);
+                        }
+                    }
+                } catch (bmErr) {
+                    console.warn('[ContentNotification] Benchmark campaign draft exception (non-fatal):', bmErr.message);
+                }
+            }
+
+            if (benchmarkCampaignId && skipHostingerAlerts) {
+                return {
+                    success: true,
+                    benchmarkCampaignId,
+                    queued: 0,
+                    message: 'Benchmark broadcast campaign draft created; Hostinger queue skipped.'
+                };
+            }
 
             let queuedCount = 0;
             let duplicateSkippedCount = 0;

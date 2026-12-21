@@ -5,7 +5,7 @@ const Category = require('../models/Category');
 const Content = require('../models/Content');
 const { detectIntent } = require('../utils/intentDetection');
 const { searchKnowledgeBase } = require('../data/websiteKnowledgeBase');
-const { sendEmail, chatbotQueryAdminTemplate, chatbotQueryResponseTemplate } = require('../config/email');
+const { sendEmail, getAdminAlertRecipients, chatbotQueryAdminTemplate, chatbotQueryResponseTemplate } = require('../config/email');
 const { validationResult } = require('express-validator');
 const { CHATBOT_QUERY_STATUSES } = require('../utils/statusHelper');
 
@@ -591,14 +591,13 @@ exports.submitQuery = async (req, res) => {
         const chatbotQuery = await ChatbotQuery.create({ email, query });
 
         // Send email notification to admin(s)
-        const adminEmailConfig = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'info@tgstechinfo.com';
-        const adminRecipients = adminEmailConfig.split(',').map(e => e.trim()).filter(Boolean);
+        const adminRecipients = getAdminAlertRecipients();
         const submittedAt = new Date().toLocaleString();
         const emailHtml = chatbotQueryAdminTemplate(email, query, submittedAt);
         
         try {
-            for (const adminTo of adminRecipients) {
-                await sendEmail(adminTo, 'New Chatbot Query Received', emailHtml);
+            if (adminRecipients.length > 0) {
+                await sendEmail(adminRecipients.join(', '), 'New Chatbot Query Received', emailHtml, { isTransactional: true });
             }
         } catch (emailError) {
             console.error('Failed to send admin email notification:', emailError);

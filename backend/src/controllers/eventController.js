@@ -372,6 +372,34 @@ exports.registerForEvent = async (req, res) => {
                 console.error('[registerForEvent] Email sending error:', emailErr.message);
             });
 
+        // 8b. Send Admin Lead Alert to info@tgstechinfo.com (non-blocking)
+        setImmediate(() => {
+            const { sendAdminLeadAlert, escapeHtml } = require('../config/email');
+            const { resolveSiteUrl } = require('../utils/emailLayout');
+            const { getFrontendUrl } = require('../utils/urlHelper');
+            const siteUrl = resolveSiteUrl(getFrontendUrl());
+            const safeEmail = escapeHtml(cleanEmail);
+            sendAdminLeadAlert({
+                badge: 'Event Registration',
+                subject: `[TGS Lead] Event: ${event.title} - ${attendeeRecord.first_name} ${attendeeRecord.last_name}`,
+                headerTitle: 'New Event Registration',
+                headerSubtitle: 'Admin Registration Alert',
+                intro: 'A visitor just registered for an event on <strong>TGS Tech Info</strong>.',
+                rows: [
+                    { label: 'Event', value: `<strong>${escapeHtml(event.title)}</strong>`, raw: true },
+                    { label: 'Ticket Code', value: attendeeRecord.registration_code },
+                    { label: 'Name', value: `${attendeeRecord.first_name} ${attendeeRecord.last_name}`.trim() },
+                    { label: 'Email', value: `<a href="mailto:${safeEmail}" style="color:#0284C7;text-decoration:underline;">${safeEmail}</a>`, raw: true },
+                    { label: 'Company', value: attendeeRecord.company_name || '' },
+                    { label: 'Job Title', value: attendeeRecord.job_title || '' },
+                    { label: 'Phone', value: attendeeRecord.phone || '' },
+                    { label: 'Registered At (IST)', value: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }
+                ],
+                adminUrl: `${siteUrl}/admin/events`,
+                buttonText: 'View Event Registrations'
+            }).catch(err => console.warn('[registerForEvent] Admin alert warning:', err.message));
+        });
+
         res.status(201).json({
             success: true,
             message: 'Registration successful! Confirmation details and calendar invite have been sent to your email.',
