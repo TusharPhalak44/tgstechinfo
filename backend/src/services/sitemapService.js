@@ -369,7 +369,7 @@ class SitemapService {
         // 2. Dynamic Categories from live database
         try {
             const [categories] = await pool.query(
-                'SELECT id, name, slug, type, updated_at, created_at FROM categories WHERE slug IS NOT NULL AND TRIM(slug) != "" ORDER BY name ASC'
+                'SELECT id, name, slug, type, created_at FROM categories WHERE slug IS NOT NULL AND TRIM(slug) != "" ORDER BY name ASC'
             );
             for (const cat of categories) {
                 const catSlug = slugify(cat.slug);
