@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AudioOutlined,
@@ -54,10 +54,23 @@ const cleanText = (text) => {
 };
 
 const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false }) => {
+  const sectionRef = useRef(null);
   const items = Array.isArray(interviews) ? interviews : [];
   const total = items.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '120px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     if (activeIndex >= total && total > 0) {
@@ -66,7 +79,7 @@ const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false
   }, [activeIndex, total]);
 
   useEffect(() => {
-    if (total <= 1 || isPaused) return undefined;
+    if (total <= 1 || isPaused || !inView) return undefined;
     if (
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -76,11 +89,12 @@ const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false
     }
 
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_SCROLL_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [total, isPaused]);
+  }, [total, isPaused, inView]);
 
   if (total === 0) return null;
 
@@ -105,6 +119,7 @@ const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false
 
   return (
     <section
+      ref={sectionRef}
       className={`tgs-interviews-section${darkMode ? ' is-dark' : ''}`}
       aria-label="Expert Interviews"
       onMouseEnter={() => setIsPaused(true)}
@@ -195,6 +210,8 @@ const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false
                   <img
                     src={`/uploads/${currentHero.banner_image}`}
                     alt={currentHero.title}
+                    loading="lazy"
+                    decoding="async"
                     className="tgs-interview-hero-img"
                     onError={handleImgError(getFallbackImage(currentHero, activeIndex))}
                     onLoad={handleImgLoad(getFallbackImage(currentHero, activeIndex))}
@@ -260,6 +277,8 @@ const ExpertInterviewsSection = ({ interviews = [], onImgClick, darkMode = false
                           <img
                             src={`/uploads/${item.banner_image}`}
                             alt={item.title}
+                            loading="lazy"
+                            decoding="async"
                             className="tgs-interview-side-img"
                             onError={handleImgError(getFallbackImage(item, activeIndex + 1 + offset))}
                             onLoad={handleImgLoad(getFallbackImage(item, activeIndex + 1 + offset))}

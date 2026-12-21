@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { message } from 'antd';
 import {
@@ -58,7 +58,29 @@ const Footer = ({ simplified = false }) => {
   const [showCookiePreferences, setShowCookiePreferences] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterLoading, setNewsletterLoading] = useState(false);
+  const [loadFooterVideo, setLoadFooterVideo] = useState(false);
+  const footerRef = useRef(null);
   const { showSuccess, showInfo, showError } = useFeedbackModal();
+
+  useEffect(() => {
+    if (simplified) return undefined;
+    const el = footerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setLoadFooterVideo(true);
+      return undefined;
+    }
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setLoadFooterVideo(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '500px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [simplified]);
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
@@ -160,29 +182,31 @@ const Footer = ({ simplified = false }) => {
 
   // Full footer for public pages
   return (
-    <footer style={{ background: darkMode ? '#0f172a' : 'var(--color-primary)', marginTop: 0, position: 'relative', zIndex: 1, color: '#FFFFFF', overflow: 'hidden' }}>
-      {/* Christmas Footer Video Background */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'center bottom',
-          opacity: 0.54,
-          pointerEvents: 'none',
-          zIndex: 0,
-        }}
-      >
-        <source src="/christmas_footer.mp4" type="video/mp4" />
-      </video>
+    <footer ref={footerRef} style={{ background: darkMode ? '#0f172a' : 'var(--color-primary)', marginTop: 0, position: 'relative', zIndex: 1, color: '#FFFFFF', overflow: 'hidden' }}>
+      {/* Christmas Footer Video Background (deferred until near viewport so it does not compete with initial load) */}
+      {loadFooterVideo && (
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center bottom',
+            opacity: 0.54,
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        >
+          <source src="/christmas_footer.mp4" type="video/mp4" />
+        </video>
+      )}
 
       {/* Translucent Navy Scrim for Footer Readability */}
       <div

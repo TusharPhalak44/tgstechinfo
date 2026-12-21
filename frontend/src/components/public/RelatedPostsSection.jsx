@@ -251,6 +251,8 @@ const RelatedPostsSection = ({ items = [], darkMode = false }) => {
                         <img
                           src={`/uploads/${item.banner_image}`}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           className="tgs-related-circle-img"
                           onError={handleImgError(fallbackSrc)}
                           onLoad={handleImgLoad(fallbackSrc)}

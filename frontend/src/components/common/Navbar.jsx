@@ -1071,7 +1071,11 @@ const Navbar = () => {
           .navbar-christmas-gift-right {
             width: 16px !important;
             height: 16px !important;
+          }
+          .navbar-christmas-gift-left {
             left: -8px;
+          }
+          .navbar-christmas-gift-right {
             right: -8px;
           }
           .navbar-christmas-line1 {

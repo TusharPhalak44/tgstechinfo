@@ -445,6 +445,7 @@ const ByTheNumbersSection = ({
                     src={m.image}
                     alt={m.imageAlt}
                     className="tgs-showcase-img"
+                    loading="lazy"
                     decoding="async"
                   />
                 </div>

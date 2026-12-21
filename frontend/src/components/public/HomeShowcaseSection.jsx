@@ -20,6 +20,40 @@ const FALLBACK_COVERS = [
 const renderCategoryNeonIcon = (slug = '') => {
   const s = String(slug).toLowerCase();
 
+  if (s.includes('itech')) {
+    return (
+      <svg viewBox="0 0 64 64" className="tgs-cat3d-svg-icon" aria-hidden="true">
+        <rect x="18" y="18" width="28" height="28" rx="5" fill="rgba(56, 189, 248, 0.16)" stroke="#7DD3FC" strokeWidth="2.4" />
+        <rect x="25" y="25" width="14" height="14" rx="2.5" fill="rgba(56, 189, 248, 0.3)" stroke="#E0F2FE" strokeWidth="1.8" />
+        <path d="M25 10 V18 M32 10 V18 M39 10 V18 M25 46 V54 M32 46 V54 M39 46 V54 M10 25 H18 M10 32 H18 M10 39 H18 M46 25 H54 M46 32 H54 M46 39 H54" stroke="#BAE6FD" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (s.includes('hr')) {
+    return (
+      <svg viewBox="0 0 64 64" className="tgs-cat3d-svg-icon" aria-hidden="true">
+        <circle cx="32" cy="21" r="7" fill="rgba(56, 189, 248, 0.22)" stroke="#E0F2FE" strokeWidth="2.2" />
+        <path d="M18 47 C18 38.5 24 33 32 33 C40 33 46 38.5 46 47" fill="rgba(56, 189, 248, 0.14)" stroke="#7DD3FC" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="16" cy="26" r="4.5" fill="rgba(56, 189, 248, 0.18)" stroke="#BAE6FD" strokeWidth="1.8" />
+        <path d="M9 45 C9 39.5 12 36 16.5 36" fill="none" stroke="#7DD3FC" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="48" cy="26" r="4.5" fill="rgba(56, 189, 248, 0.18)" stroke="#BAE6FD" strokeWidth="1.8" />
+        <path d="M55 45 C55 39.5 52 36 47.5 36" fill="none" stroke="#7DD3FC" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (s.includes('edtech') || s.includes('edu')) {
+    return (
+      <svg viewBox="0 0 64 64" className="tgs-cat3d-svg-icon" aria-hidden="true">
+        <polygon points="32,14 54,25 32,36 10,25" fill="rgba(56, 189, 248, 0.22)" stroke="#E0F2FE" strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M20 30.5 V42 C20 46 25.4 49 32 49 C38.6 49 44 46 44 42 V30.5" fill="rgba(56, 189, 248, 0.14)" stroke="#7DD3FC" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <line x1="51" y1="26.5" x2="51" y2="41" stroke="#BAE6FD" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="51" cy="43" r="2.2" fill="#E0F2FE" />
+      </svg>
+    );
+  }
+
   if (s.includes('cyber') || s.includes('security')) {
     return (
       <svg viewBox="0 0 64 64" className="tgs-cat3d-svg-icon" aria-hidden="true">
@@ -187,6 +221,7 @@ const HomeShowcaseSection = ({
   latestItems = [],
   articles = [],
   blogs = [],
+  loading = false,
   dynamicCategories = [],
   catSectionRef,
   newsletterForm,
@@ -231,13 +266,36 @@ const HomeShowcaseSection = ({
     const total = journeyPosts.length;
     const driver = { progress: 0 };
 
-    const trailLengths = trailPathRefs.current.map((p) => {
+    // Pre-sample each SVG trail path once into a 200-point lookup table to avoid 60fps getPointAtLength() calls
+    const SAMPLES = 200;
+    const sampledTrails = trailPathRefs.current.map((p) => {
+      if (!p) return null;
       try {
-        return p ? p.getTotalLength() : 0;
+        const len = p.getTotalLength();
+        if (!len) return null;
+        const pts = new Array(SAMPLES + 1);
+        for (let s = 0; s <= SAMPLES; s += 1) {
+          const pt = p.getPointAtLength((s / SAMPLES) * len);
+          pts[s] = { x: pt.x, y: pt.y };
+        }
+        return pts;
       } catch {
-        return 0;
+        return null;
       }
     });
+
+    const sampleTrailPoint = (pts, t) => {
+      const f = t * SAMPLES;
+      const i0 = Math.floor(f) % SAMPLES;
+      const i1 = (i0 + 1) <= SAMPLES ? i0 + 1 : 0;
+      const frac = f - Math.floor(f);
+      const p0 = pts[i0];
+      const p1 = pts[i1];
+      return {
+        x: p0.x + (p1.x - p0.x) * frac,
+        y: p0.y + (p1.y - p0.y) * frac,
+      };
+    };
 
     const sizeRef = {
       W: stageEl.clientWidth || 1260,
@@ -306,11 +364,10 @@ const HomeShowcaseSection = ({
 
       LUMINOUS_NODES.forEach((node, idx) => {
         const gEl = orbGroupRefs.current[idx];
-        const pathEl = trailPathRefs.current[node.pathIndex];
-        const len = trailLengths[node.pathIndex];
-        if (!gEl || !pathEl || !len) return;
+        const pts = sampledTrails[node.pathIndex];
+        if (!gEl || !pts) return;
         const t = (driver.progress * 1.35 + node.offset) % 1;
-        const pt = pathEl.getPointAtLength(t * len);
+        const pt = sampleTrailPoint(pts, t);
         const edgeOpacity = t < 0.08 ? t / 0.08 : t > 0.9 ? (1 - t) / 0.1 : 1;
         gEl.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
         gEl.setAttribute('opacity', edgeOpacity.toFixed(2));
@@ -328,6 +385,23 @@ const HomeShowcaseSection = ({
       });
     }, stageRef);
 
+    // Pause GSAP & CSS trail animations when scrolled off-screen to save CPU/GPU
+    let visObs = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      visObs = new IntersectionObserver(
+        ([entry]) => {
+          const inView = entry.isIntersecting;
+          stageEl.classList.toggle('is-offscreen', !inView);
+          if (masterTweenRef.current) {
+            if (inView) masterTweenRef.current.play();
+            else masterTweenRef.current.pause();
+          }
+        },
+        { rootMargin: '150px 0px' }
+      );
+      visObs.observe(stageEl);
+    }
+
     const resizeObs = new ResizeObserver(() => {
       sizeRef.W = stageEl.clientWidth || 1260;
       sizeRef.H = stageEl.clientHeight || 248;
@@ -336,6 +410,7 @@ const HomeShowcaseSection = ({
     resizeObs.observe(stageEl);
 
     return () => {
+      if (visObs) visObs.disconnect();
       resizeObs.disconnect();
       masterTweenRef.current = null;
       ctx.revert();
@@ -355,16 +430,23 @@ const HomeShowcaseSection = ({
   };
 
   const arcCategories = useMemo(() => {
+    const FIXED_CATEGORIES = [
+      { name: 'ITech', slug: 'itech', aliases: ['itech'] },
+      { name: 'FinTech', slug: 'fintech', aliases: ['fintech'] },
+      { name: 'HRTech', slug: 'hr-tech', aliases: ['hr-tech', 'hrtech'] },
+      { name: 'MarTech', slug: 'martech', aliases: ['martech'] },
+      { name: 'HealthTech', slug: 'healthtech', aliases: ['healthtech', 'healthcare'] },
+      { name: 'EdTech', slug: 'edtech', aliases: ['edtech'] },
+    ];
     const raw = (dynamicCategories || []).filter((c) => c && c.slug);
-    if (raw.length === 0) return [];
 
-    const cyberIdx = raw.findIndex((c) => c.slug === 'cybersecurity');
-    if (cyberIdx >= 0) {
-      const cyber = raw[cyberIdx];
-      const rest = raw.filter((c) => c.slug !== cyber.slug);
-      return [cyber, ...rest].slice(0, 6);
-    }
-    return raw.slice(0, 6);
+    return FIXED_CATEGORIES.map((item) => {
+      const matched = raw.find((c) => item.aliases.includes(String(c.slug).toLowerCase()));
+      return {
+        name: item.name,
+        slug: matched ? matched.slug : item.slug,
+      };
+    });
   }, [dynamicCategories]);
 
   const renderCategoryArcCard = (cat, idx) => {
@@ -493,14 +575,20 @@ const HomeShowcaseSection = ({
               strokeWidth="1"
             />
 
-            {/* Soft royal-blue inner edge illumination along bottom curve */}
+            {/* Soft royal-blue inner edge illumination along bottom curve (GPU-friendly layered strokes) */}
             <path
               d={BOTTOM_CURVE_RIM_PATH}
               fill="none"
               stroke="#1D63ED"
-              strokeWidth="10"
-              strokeOpacity="0.22"
-              filter="url(#tgsElectricSoftBlur)"
+              strokeWidth="16"
+              strokeOpacity="0.12"
+            />
+            <path
+              d={BOTTOM_CURVE_RIM_PATH}
+              fill="none"
+              stroke="#1D63ED"
+              strokeWidth="7"
+              strokeOpacity="0.2"
             />
             {/* Refined luminous cyan + selective amber edge highlight */}
             <path
@@ -530,6 +618,9 @@ const HomeShowcaseSection = ({
         </div>
 
         {/* GSAP Progressive Travelling Stage + Multi-Layer Flowing Blue Light Trails */}
+        {loading && journeyPosts.length === 0 && (
+          <div className="tgs-journey-stage" aria-hidden="true" />
+        )}
         {journeyPosts.length > 0 && (
           <div
             ref={stageRef}
@@ -690,6 +781,8 @@ const HomeShowcaseSection = ({
                     <img
                       src={initialSrc}
                       alt={article.title}
+                      loading="lazy"
+                      decoding="async"
                       className="tgs-editorial-bg-img"
                       onError={(e) => {
                         if (e.currentTarget.dataset.fallbackApplied) return;

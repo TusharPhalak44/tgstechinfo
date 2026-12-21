@@ -259,6 +259,8 @@ const CaseStudiesSection = ({ navigate, darkMode = false }) => {
                           <img
                             src={`/uploads/${cs.banner_image}`}
                             alt={cs.title}
+                            loading="lazy"
+                            decoding="async"
                             className="tgs-cs-img"
                             onError={handleImgError(fallbackSrc)}
                             onLoad={handleImgLoad(fallbackSrc)}

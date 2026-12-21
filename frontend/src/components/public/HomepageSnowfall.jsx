@@ -96,6 +96,7 @@ const HomepageSnowfall = ({ darkMode = false }) => {
   const canvasRef = useRef(null);
   const darkModeRef = useRef(darkMode);
   darkModeRef.current = darkMode;
+  const updateDarkBandsRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -136,6 +137,7 @@ const HomepageSnowfall = ({ darkMode = false }) => {
       }
       darkBands = next;
     };
+    updateDarkBandsRef.current = updateDarkBands;
 
     const resize = () => {
       width = window.innerWidth;
@@ -241,11 +243,16 @@ const HomepageSnowfall = ({ darkMode = false }) => {
     window.addEventListener('scroll', scheduleBandUpdate, { passive: true });
 
     return () => {
+      updateDarkBandsRef.current = null;
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', scheduleBandUpdate);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
+
+  useEffect(() => {
+    updateDarkBandsRef.current?.();
+  }, [darkMode]);
 
   return (
     <canvas

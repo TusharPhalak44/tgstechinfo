@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -159,7 +159,7 @@ const FeaturedArticlesSection = ({ articles = [], darkMode = false }) => {
   const hasArticles = totalCount > 0;
 
   // Scroll-scrubbed 3D Closed-to-Open Book Animation (GSAP ScrollTrigger)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sectionEl = sectionRef.current;
     const stageEl = bookStageRef.current;
     if (!sectionEl || !stageEl || !hasArticles) return undefined;
@@ -255,8 +255,22 @@ const FeaturedArticlesSection = ({ articles = [], darkMode = false }) => {
       ScrollTrigger.refresh();
     }, 350);
 
+    let resizeTimer = null;
+    let bodyResizeObs = null;
+    if (typeof ResizeObserver !== 'undefined' && document.body) {
+      bodyResizeObs = new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          ScrollTrigger.refresh();
+        }, 180);
+      });
+      bodyResizeObs.observe(document.body);
+    }
+
     return () => {
       clearTimeout(refreshTimer);
+      clearTimeout(resizeTimer);
+      if (bodyResizeObs) bodyResizeObs.disconnect();
       mm.revert();
     };
   }, [hasArticles]);
@@ -516,6 +530,7 @@ const FeaturedArticlesSection = ({ articles = [], darkMode = false }) => {
                 alt={article.title}
                 className="tgs-book-img"
                 loading="lazy"
+                decoding="async"
                 draggable={false}
                 onError={(e) => {
                   if (e.currentTarget.dataset.fallbackApplied) return;

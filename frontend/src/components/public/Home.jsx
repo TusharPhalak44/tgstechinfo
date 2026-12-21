@@ -1,31 +1,31 @@
 // Home.jsx
-import React, { useState, useEffect, useRef } from 'react';
-import { Row, Col, Tag, Skeleton, message } from 'antd';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { Skeleton } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CalendarOutlined, EyeOutlined, ArrowRightOutlined,
   CloseOutlined, FireOutlined,
-  ReadOutlined, TeamOutlined,
+  ReadOutlined,
   PlayCircleOutlined, MailOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
-import moment from 'moment';
 import { useTheme } from '../../context/ThemeContext';
 import { navigateContentItem, resolveContentRoute } from '../../lib/contentRoute';
 import { formatContentPublishDate, sortContentByDate } from '../../utils/dateHelper';
 import { formatViewsToM } from '../../utils/numberHelper';
-import { COUNTRY_CODES as _COUNTRY_CODES, validateProfessionalEmail } from '../../utils/countryCodes';
 import { useFeedbackModal } from '../../context/FeedbackModalContext';
+import lazyWithRetry from '../../utils/lazyWithRetry';
 import HomeShowcaseSection from './HomeShowcaseSection';
-import ExpertInterviewsSection from './ExpertInterviewsSection';
-import FeaturedArticlesSection from './FeaturedArticlesSection';
-import ByTheNumbersSection from './ByTheNumbersSection';
-import RelatedPostsSection from './RelatedPostsSection';
-import CaseStudiesSection from './CaseStudiesSection';
-import WhyChooseUsSection from './WhyChooseUsSection';
-import PublishingSolutionsSection from './PublishingSolutionsSection';
 import HomepageSnowfall from './HomepageSnowfall';
 import HomepageBellsOverlay from './HomepageBellsOverlay';
+
+const ExpertInterviewsSection = lazyWithRetry(() => import('./ExpertInterviewsSection'));
+const FeaturedArticlesSection = lazyWithRetry(() => import('./FeaturedArticlesSection'));
+const ByTheNumbersSection = lazyWithRetry(() => import('./ByTheNumbersSection'));
+const RelatedPostsSection = lazyWithRetry(() => import('./RelatedPostsSection'));
+const CaseStudiesSection = lazyWithRetry(() => import('./CaseStudiesSection'));
+const WhyChooseUsSection = lazyWithRetry(() => import('./WhyChooseUsSection'));
+const PublishingSolutionsSection = lazyWithRetry(() => import('./PublishingSolutionsSection'));
 
 // Newsletter Subscribe Form Component
 const NewsletterSubscribeForm = ({ darkMode = false, variant = 'default' }) => {
@@ -232,18 +232,12 @@ const isHtmlBuilderContent = (item) => {
 
 // ── Category chip nav ────────────────────────────────────────────
 const CAT_TABS = [
-  { label: 'AI & ML', key: 'artificial-intelligence', param: 'category', color: 'var(--color-primary)' },
-  { label: 'Cybersecurity', key: 'cybersecurity', param: 'category', color: 'var(--color-primary)' },
-  { label: 'Cloud', key: 'cloud-computing', param: 'category', color: 'var(--color-primary)' },
-  { label: 'DevOps', key: 'devops', param: 'category', color: 'var(--color-primary)' },
-  { label: 'Data Analytics', key: 'data-analytics', param: 'category', color: 'var(--color-primary)' },
   { label: 'ITech', key: 'itech', param: 'category', color: 'var(--color-primary)' },
   { label: 'FinTech', key: 'fintech', param: 'category', color: 'var(--color-primary)' },
   { label: 'HRTech', key: 'hr-tech', param: 'category', color: 'var(--color-primary)' },
   { label: 'MarTech', key: 'martech', param: 'category', color: 'var(--color-primary)' },
   { label: 'HealthTech', key: 'healthtech', param: 'category', color: 'var(--color-primary)' },
   { label: 'EdTech', key: 'edtech', param: 'category', color: 'var(--color-primary)' },
-  { label: 'Interviews', key: 'interview', param: 'content_type', color: 'var(--color-primary)' },
 ];
 
 // ── TGS Tech Info Contributor Journey (Hero Playing Cards) ──
@@ -338,6 +332,7 @@ const HeroHeadline = () => {
       typeTimer = setTimeout(() => {
         let i = 0;
         typeInterval = setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
           i++;
           setDisplayedText(fullText.slice(0, i));
           if (i >= fullText.length) {
@@ -362,8 +357,19 @@ const HeroHeadline = () => {
   }, []);
 
   const splitIndex = "Your Ideas Deserve 2.4M Readers. ".length;
+  const fullPart1 = fullText.slice(0, splitIndex);
+  const fullPart2 = fullText.slice(splitIndex);
   const part1 = displayedText.slice(0, splitIndex);
   const part2 = displayedText.slice(splitIndex);
+
+  const headlineTextStyle = {
+    fontSize: 'clamp(22px, 2.45vw, 35px)',
+    fontWeight: 800,
+    fontStyle: 'italic',
+    letterSpacing: '-0.6px',
+    lineHeight: 1.18,
+    wordBreak: 'break-word',
+  };
 
   return (
     <div
@@ -379,21 +385,32 @@ const HeroHeadline = () => {
       <h1
         style={{
           margin: 0,
-          display: 'block',
-          minHeight: 'clamp(42px, 3.6vw, 48px)',
+          display: 'grid',
           width: '100%',
           maxWidth: '100%',
           fontStyle: 'italic',
         }}
       >
+        {/* Invisible full-text ghost reserves exact multi-line height to prevent layout shift while typing */}
+        <span
+          aria-hidden="true"
+          style={{
+            ...headlineTextStyle,
+            gridArea: '1 / 1',
+            visibility: 'hidden',
+            pointerEvents: 'none',
+            userSelect: 'none',
+          }}
+        >
+          <span>{fullPart1}</span>
+          <span style={{ paddingRight: '4px' }}>{fullPart2}</span>
+          <span style={{ display: 'inline-block', width: '3px', marginLeft: '4px' }} />
+        </span>
+
         <span
           style={{
-            fontSize: 'clamp(22px, 2.45vw, 35px)',
-            fontWeight: 800,
-            fontStyle: 'italic',
-            letterSpacing: '-0.6px',
-            lineHeight: 1.18,
-            wordBreak: 'break-word',
+            ...headlineTextStyle,
+            gridArea: '1 / 1',
           }}
         >
           <span style={{ color: '#FFFFFF', fontStyle: 'italic' }}>{part1}</span>
@@ -435,7 +452,6 @@ const HeroHeadline = () => {
 
 // ── Hero Section (TRANSPARENT COMMUNITY VIDEO + OVERLAPPING PLAYING CARDS) ──
 const HeroSection = () => {
-  const [hoveredCard, setHoveredCard] = useState(null);
   const navigate = useNavigate();
 
   const cardFanStyles = [
@@ -463,7 +479,7 @@ const HeroSection = () => {
         loop
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         aria-hidden="true"
         style={{
           position: 'absolute',
@@ -656,20 +672,18 @@ const HeroSection = () => {
           }}
         >
           {PIPELINE_CARDS.map((card, idx) => {
-            const isHovered = hoveredCard === idx;
             const fan = cardFanStyles[idx] || { rotate: 0, translateY: 0 };
             const hasRightOverlap = idx < PIPELINE_CARDS.length - 1;
 
             return (
               <div
                 key={card.step}
-                className={`hero-playing-card ${isHovered ? 'is-hovered' : ''}`}
+                className="hero-playing-card"
                 tabIndex={0}
-                onMouseEnter={() => setHoveredCard(idx)}
-                onMouseLeave={() => setHoveredCard(null)}
-                onFocus={() => setHoveredCard(idx)}
-                onBlur={() => setHoveredCard(null)}
                 style={{
+                  '--fan-y': `${fan.translateY}px`,
+                  '--fan-rot': `${fan.rotate}deg`,
+                  '--base-z': 10 + idx,
                   position: 'relative',
                   width: 268,
                   minWidth: 232,
@@ -677,21 +691,6 @@ const HeroSection = () => {
                   marginLeft: idx === 0 ? 0 : -24,
                   padding: hasRightOverlap ? '12px 30px 12px 14px' : '12px 14px',
                   borderRadius: 16,
-                  background: isHovered
-                    ? 'linear-gradient(160deg, rgba(18, 49, 108, 0.94) 0%, rgba(14, 39, 88, 0.92) 52%, rgba(10, 30, 72, 0.95) 100%)'
-                    : 'linear-gradient(160deg, rgba(18, 49, 108, 0.84) 0%, rgba(13, 36, 82, 0.8) 54%, rgba(9, 26, 62, 0.84) 100%)',
-                  border: isHovered
-                    ? '1.5px solid rgba(125, 211, 252, 0.9)'
-                    : '1.5px solid rgba(125, 211, 252, 0.42)',
-                  boxShadow: isHovered
-                    ? '0 24px 48px rgba(10, 174, 239, 0.36), 0 10px 22px rgba(7, 13, 30, 0.45), inset 0 1px 0 rgba(255,255,255,0.45)'
-                    : '0 12px 28px rgba(7, 13, 30, 0.34), inset 0 1px 0 rgba(255,255,255,0.25)',
-                  transform: isHovered
-                    ? 'translateY(-16px) scale(1.06) rotate(0deg)'
-                    : `translateY(${fan.translateY}px) rotate(${fan.rotate}deg)`,
-                  zIndex: isHovered ? 80 : 10 + idx,
-                  transition:
-                    'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease, background 0.3s ease, border-color 0.3s ease',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -980,7 +979,27 @@ const HeroSection = () => {
           -webkit-background-clip: text;
           background-clip: text;
           animation: shimmerGrad 4s linear infinite;
-          display: inline-block;
+          display: inline;
+          box-decoration-break: clone;
+          -webkit-box-decoration-break: clone;
+        }
+
+        .hero-playing-card {
+          background: linear-gradient(160deg, rgba(18, 49, 108, 0.84) 0%, rgba(13, 36, 82, 0.8) 54%, rgba(9, 26, 62, 0.84) 100%);
+          border: 1.5px solid rgba(125, 211, 252, 0.42);
+          box-shadow: 0 12px 28px rgba(7, 13, 30, 0.34), inset 0 1px 0 rgba(255,255,255,0.25);
+          transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+          z-index: var(--base-z, 10);
+          will-change: transform;
+          transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease, background 0.3s ease, border-color 0.3s ease;
+        }
+        .hero-playing-card:hover,
+        .hero-playing-card:focus-visible {
+          background: linear-gradient(160deg, rgba(18, 49, 108, 0.94) 0%, rgba(14, 39, 88, 0.92) 52%, rgba(10, 30, 72, 0.95) 100%);
+          border-color: rgba(125, 211, 252, 0.9);
+          box-shadow: 0 24px 48px rgba(10, 174, 239, 0.36), 0 10px 22px rgba(7, 13, 30, 0.45), inset 0 1px 0 rgba(255,255,255,0.45);
+          transform: translateY(-16px) scale(1.06) rotate(0deg);
+          z-index: 80;
         }
 
         .hero-cta-btn {
@@ -1060,10 +1079,12 @@ const HeroSection = () => {
 
 // ── Ticker strip ─────────────────────────────────────────────────
 const TickerStrip = ({ items }) => {
-  const doubled = [...items, ...items];
+  // Ensure each half of the ticker is wide enough on large viewports so translateX(-50%) loops seamlessly
+  const base = items.length < 4 ? [...items, ...items, ...items, ...items].slice(0, Math.max(items.length * 2, 6)) : items;
+  const doubled = [...base, ...base];
   return (
     <div className="ticker-strip" style={{ background: 'var(--color-primary)', overflow: 'hidden', padding: '9px 0', width: '100%', maxWidth: '100%', position: 'relative', contain: 'paint', clipPath: 'inset(0)' }}>
-      <div style={{ display: 'flex', animation: 'ticker 28s linear infinite', whiteSpace: 'nowrap', width: 'max-content' }}>
+      <div style={{ display: 'flex', animation: 'ticker 28s linear infinite', whiteSpace: 'nowrap', width: 'max-content', willChange: 'transform' }}>
         {doubled.map((item, i) => (
           <span key={i} style={{ fontSize: 'clamp(12px, 0.9vw, 13px)', color: '#fff', fontWeight: 500, padding: '0 clamp(16px, 2vw, 32px)', opacity: .92 }}>
             <FireOutlined style={{ marginRight: 6, color: 'var(--color-accent)' }} />{item.title}
@@ -1322,13 +1343,6 @@ const Home = () => {
     finally { setLoading(false); }
   };
 
-  if (loading) return (
-    <div style={{ padding: '40px 0' }}>
-      <Skeleton active paragraph={{ rows: 3 }} style={{ marginBottom: 32 }} />
-      <Skeleton active paragraph={{ rows: 6 }} />
-    </div>
-  );
-
   return (
     <div className="home-page" style={{
       paddingBottom: 0,
@@ -1349,6 +1363,7 @@ const Home = () => {
         latestItems={data.latest}
         articles={data.articles}
         blogs={data.blogs}
+        loading={loading}
         dynamicCategories={dynamicCategories}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -1361,38 +1376,42 @@ const Home = () => {
         darkMode={darkMode}
       />
 
-      {/* Expert Interviews — Relocated Above Featured Articles with Auto-Scroll */}
-      {data.interviews.length > 0 && (
-        <ExpertInterviewsSection
-          interviews={data.interviews}
-          onImgClick={(src, alt) => setLightbox({ src, alt })}
+      <Suspense fallback={<div style={{ padding: '40px 24px', maxWidth: 1200, margin: '0 auto' }}><Skeleton active paragraph={{ rows: 3 }} /></div>}>
+        {/* Expert Interviews — Relocated Above Featured Articles with Auto-Scroll */}
+        {data.interviews.length > 0 && (
+          <ExpertInterviewsSection
+            interviews={data.interviews}
+            onImgClick={(src, alt) => setLightbox({ src, alt })}
+            darkMode={darkMode}
+          />
+        )}
+
+        {/* Featured Articles — Full-Width Seamless Section */}
+        {data.articles.length > 0 && (
+          <FeaturedArticlesSection articles={data.articles} darkMode={darkMode} />
+        )}
+
+        {/* By The Numbers — Full-Width Interactive Stats Showcase */}
+        <ByTheNumbersSection
+          stats={stats}
+          categories={dynamicCategories}
           darkMode={darkMode}
         />
-      )}
 
-      {/* Featured Articles — Full-Width Seamless Section */}
-      {data.articles.length > 0 && (
-        <FeaturedArticlesSection articles={data.articles} darkMode={darkMode} />
-      )}
+        {/* Related Posts — Full-Width Circular Medallion Showcase */}
+        {trendingTopics.length > 0 && (
+          <RelatedPostsSection items={trendingTopics} darkMode={darkMode} />
+        )}
 
-      {/* By The Numbers — Full-Width Interactive Stats Showcase */}
-      <ByTheNumbersSection
-        stats={stats}
-        categories={dynamicCategories}
-        darkMode={darkMode}
-      />
+        {/* Case Studies — Full-Width Slanted Showcase */}
+        <CaseStudiesSection navigate={navigate} darkMode={darkMode} />
 
-      {/* Related Posts — Full-Width Circular Medallion Showcase */}
-      <RelatedPostsSection items={trendingTopics} darkMode={darkMode} />
+        {/* Why Choose Us — Full-Width Midnight Showcase */}
+        <WhyChooseUsSection darkMode={darkMode} />
 
-      {/* Case Studies — Full-Width Slanted Showcase */}
-      <CaseStudiesSection navigate={navigate} darkMode={darkMode} />
-
-      {/* Why Choose Us — Full-Width Midnight Showcase */}
-      <WhyChooseUsSection darkMode={darkMode} />
-
-      {/* Publishing Solutions — Full-Width Desk + 4 Slanted Format Cards */}
-      <PublishingSolutionsSection darkMode={darkMode} />
+        {/* Publishing Solutions — Full-Width Desk + 4 Slanted Format Cards */}
+        <PublishingSolutionsSection darkMode={darkMode} />
+      </Suspense>
 
       <style>{`
         @keyframes catCardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }

@@ -28,13 +28,11 @@ import AdminRoute from './components/common/AdminRoute';
 import { applyRouteMeta } from './utils/routeMeta';
 import ErrorBoundary from './components/common/ErrorBoundary';
 
-import DashboardLayout from './components/admin/DashboardLayout';
-
-import UserDashboardLayout from './components/user/UserDashboardLayout';
-
-import RouteLoadingFallback from './components/common/RouteLoadingFallback';
-
 import lazyWithRetry from './utils/lazyWithRetry';
+
+const DashboardLayout = lazyWithRetry(() => import('./components/admin/DashboardLayout'));
+const UserDashboardLayout = lazyWithRetry(() => import('./components/user/UserDashboardLayout'));
+const ChatWidget = lazyWithRetry(() => import('./components/common/chatbot/ChatWidget'));
 
 import axios from 'axios';
 
@@ -115,7 +113,7 @@ import { Navigate } from 'react-router-dom';
 
 import { ChatProvider } from './context/ChatContext';
 
-import ChatWidget from './components/common/chatbot/ChatWidget';
+import RouteLoadingFallback from './components/common/RouteLoadingFallback';
 
 import { SiteSettingsProvider, useSiteSettings } from './context/SiteSettingsContext';
 
@@ -844,7 +842,9 @@ function App() {
 
                       <AppContent />
 
-                      <ChatWidget />
+                      <Suspense fallback={null}>
+                        <ChatWidget />
+                      </Suspense>
 
                     </AntApp>
 

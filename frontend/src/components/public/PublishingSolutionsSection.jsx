@@ -120,6 +120,8 @@ const PublishingSolutionsSection = ({ darkMode = false }) => {
             <img
               src="/Publishing_Solution.png"
               alt="TGSTechInfo B2B Publishing Solutions"
+              loading="lazy"
+              decoding="async"
               className="tgs-sol-desk-img"
             />
           </div>

@@ -153,9 +153,15 @@
 }
 
 .tgs-trail-stream--fast {
-  stroke-dasharray: 120 280;
+  stroke-dasharray: 120 360;
   animation: tgsTrailFlow 5.8s linear infinite;
   animation-delay: -1.4s;
+}
+
+.tgs-journey-stage.is-offscreen .tgs-trail-stream,
+.tgs-journey-stage.is-offscreen .tgs-trail-stream--delayed,
+.tgs-journey-stage.is-offscreen .tgs-trail-stream--fast {
+  animation-play-state: paused;
 }
 
 @keyframes tgsTrailFlow {
