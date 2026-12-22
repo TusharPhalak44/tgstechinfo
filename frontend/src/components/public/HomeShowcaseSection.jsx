@@ -811,7 +811,6 @@ const HomeShowcaseSection = ({
                       </div>
 
                       <div className="tgs-editorial-bottom-group">
-                        <h3 className="tgs-editorial-title">{article.title}</h3>
                         {article.short_description && (
                           <p className="tgs-editorial-excerpt">
                             {article.short_description}

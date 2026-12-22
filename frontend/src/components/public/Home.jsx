@@ -599,6 +599,36 @@ const HeroSection = () => {
           {/* Animated Headline */}
           <HeroHeadline />
 
+          {/* Highlighted Value-Promise Callout (between main title and subtitle) */}
+          <div
+            className="hero-promise-callout"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '6px 10px',
+              margin: '2px 0 8px',
+              padding: '5px 14px',
+              borderRadius: 10,
+              background: 'linear-gradient(90deg, rgba(247, 148, 29, 0.18) 0%, rgba(56, 189, 248, 0.12) 100%)',
+              border: '1px solid rgba(247, 148, 29, 0.42)',
+              borderLeft: '3px solid #F7941D',
+              fontSize: 'clamp(14.5px, 1.25vw, 18px)',
+              fontWeight: 700,
+              fontStyle: 'italic',
+              letterSpacing: '-0.01em',
+              lineHeight: 1.3,
+              color: '#FEF3C7',
+              boxShadow: '0 4px 16px rgba(247, 148, 29, 0.12)',
+            }}
+          >
+            <span>No pitching.</span>
+            <span style={{ color: '#F7941D' }}>·</span>
+            <span>No waiting.</span>
+            <span style={{ color: '#38BDF8' }}>·</span>
+            <span style={{ color: '#E0F2FE' }}>No gatekeepers.</span>
+          </div>
+
           {/* Subtitle spanning left to right */}
           <p
             className="hero-wide-subtitle"
@@ -614,7 +644,7 @@ const HeroSection = () => {
               textAlign: 'left',
             }}
           >
-            No pitching. No waiting. No gatekeepers. Sign up, submit your article, and watch it go live under your own name, in front of the engineers, CTOs and founders who read TGS Techinfo every year.
+            Sign up, submit your article, and watch it go live under your own name, in front of the engineers, CTOs and founders who read TGS Techinfo every year.
           </p>
 
           {/* Topic Pills Row */}

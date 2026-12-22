@@ -248,10 +248,10 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(4, 15, 38, 0.34) 0%,
-    rgba(4, 15, 38, 0.1) 28%,
-    rgba(3, 12, 32, 0.72) 60%,
-    rgba(2, 9, 24, 0.95) 100%
+    rgba(4, 15, 38, 0.24) 0%,
+    rgba(4, 15, 38, 0.04) 32%,
+    rgba(3, 12, 32, 0.56) 68%,
+    rgba(2, 9, 24, 0.88) 100%
   );
   pointer-events: none;
   z-index: 1;
